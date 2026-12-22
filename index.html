@@ -1,347 +1,88 @@
 <!DOCTYPE html>
-
 <html lang="en">
-    <head>
-        
-         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<head>
+<meta charset="utf-8">
+<title>Maxwell Yang</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Maxwell Yang, software developer from Vancouver. Robots and hackathon projects.">
+<meta name="theme-color" content="#6f8797">
+<link rel="icon" href="images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
 
-        <!-- Bootstrap CSS -->
-       
-        
-        <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico" />
-        <link href="css/bootstrap.min.css" rel="stylesheet" />
-        <link rel="stylesheet" href="css/style.css">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script> 
-        <title>Maxwell Yang</title>
-    </head>
-    
-    <body >
-        
-        
-        
-        <div class = "topnav" id ="myTopNav">
-            <a class = "active" onclick="onClickMain()">Home</a>
-            <a  onclick="onClickAbout()">About Me</a>
-            <a  onclick="onClickProjects()">Projects</a>
-            <a href="/assets/Maxwell_Yang_Software_Resume_Summer.pdf">Resume</a>
-            <a href="javascript:void(0);" class="icon" onclick="myFunction()">
-                <i class="fa fa-bars"></i>
-              </a>            
-        </div>
-        
-    <div style="display: block" id="mainpage">
-        <div class="header">
-    
-            <h1>Maxwell Yang</h1>
-                <div class="pvw-title"><h2><span>Software Developer | Engineering Physics Student</span></h2></div>
-        </div>
-        <section id="links">
-            <section>
-                <div class="center ">
-                    <a class="info"  onclick="onClickProjects()">Projects</a>
-                    <a class="info" onclick="onClickAbout()" >About Me</a> 
-                    <a href="/assets/Maxwell_Yang_Software_Resume_Summer.pdf" class="info">Resume</a>
-                </div>     
-            </section>
-            <section  class="d-flex justify-content-center">
-                <ul class="col-md-6 icons">
-                   
-                    <li>
-                        <a href="https://www.linkedin.com/in/maxwellyang84"><img src="./images/linkedin-icon.svg" alt="linkedin" class="svg"></a>
-                    </li>
-                     <li>
-                        <a href="https://github.com/maxwellyang84/"><img src="./images/github.svg" alt="github" class="svg"></a>
-                    </li>
-                    <li>
-                         <a href="https://open.spotify.com/user/maxwellyang84?si=LSu1P5r_QlWfo-iss0MEiA"><img src="./images/Spotify_logo_without_text.svg" alt="spotify" class="svg"></a>
-                    </li>
-                    <li >
-                         <a href="https://letterboxd.com/maxwellyang84/" ><img src="./images/letterboxd-decal-dots-pos-rgb.svg"  alt="letterboxd" class="svg" ></a>
-                    </li>
-                </ul>
-            </section>
-            
-        </section>
-        </div>
-        
-    <div style="display: none" id="aboutpage">
-        <section class="container">
-        <section class="row">
-            <div class=" col-md-5 ">
-                 <img src="images/websitepfp.PNG" class="pfp img-fluid" >
-            </div>
-            <div class=" col-md-6 mx-4 about-text" >
-                <h2> About Me</h2>
-<!--                <p> My name is Maxwell Yang and I am a 3rd Year Engineering Physics student at UBC. I am passionate in learning all there is to mathematics and computer science. Looking to explore where I can take my passion, I am currently working on learning web development. Currently, I am spending this quarantine playing a lot of Animal Crossing and Super Smash Bros. in addition to making this website! Fun times. </p>-->
-                <p style="font-size: 20px"><em >Seeking Summer 2020 Internships </em> <br> <br>Hi! Welcome to my website! I'm Maxwell and I am a 3rd year Engineering Physics student at the University of British Columbia. I am passionate in learning all there is to computer science and mathematics. Looking to explore where I can take my passion, I am currently working on refining my web development skills by making this website! Besides learning web development, you can find me playing lots of Animal Crossing and Super Smash Bros. during this quarantine. Fun times! </p>
-            
-            </div>
-        
-        </section>
-            </section>
-    </div>
-        
-    <div style="display: none" id="projectlistpage">
-        <h2>Projects</h2>
-        <section class="container" style="margin-bottom:65px">
-            <section class="row" >
-                <div class="project border col-md-3" style="padding-top: 30px " data-toggle="modal" data-target="#greenEatsModal">
-                    <center><img src="images/greeneats3.png" id = "greeneats" style="width:225px; height:200px;border-bottom: 1px solid white; padding-bottom: 30px; margin-bottom: 30px;" ></center>
-                    <h3>greenEats</h3>
-                   <center> <p>Winner of nwHacks 2020. <br> An all-in-one grocery and food waste management app.  </p></center>
-                    <p style="margin-bottom: 20px;"> <u ><em>Technology</em></u> <br>Java, Google Cloud , Azure, stdlib</p>
-                </div>
-                <div class="project border col-md-3" style="padding-top: 30px; " data-toggle="modal" data-target="#MLModal">
-                   <center><img src = "images/birdseye.PNG" id = "birdseye" style="width:225px; height:200px; border-bottom: 1px solid white; padding-bottom: 30px;  margin-bottom: 30px;"></center> 
-                    <h3>ML Robot</h3>
-                     <center> <p>Autonomous machine learning simulated robot with character recognition and navigation.</p></center>
-                    <p style="margin-bottom: 20px;"> <u ><em>Technology</em></u> <br> Python, ROS, TensorFlow, Keras</p>
-                </div>
-                <div class="project border col-md-3" style="padding-top: 30px" data-toggle="modal" data-target="#hedwigModal">
-                    <img src="images/RoboPic2.png" id="hedwig" style="width: 225px; height:200px;border-bottom: 1px solid white; padding-bottom: 30px; margin-bottom: 30px;" >
-                    <h3>Hedwig</h3>
-                     <center> <p>Fully autonomous robot built using STM-32 Blue Pill with software developed in C++. <br></p></center>
-                    <p style="margin-bottom: 20px;"> <u ><em>Technology</em></u> <br> C++, STM-32 Blue Pill, Onshape</p>
-                </div>
-                <div class="project border col-md-3" style="padding-top: 30px" data-toggle="modal" data-target="#algorithmModal">
-                    <img src="images/coding.png" id="coding" style="width:225px; height:200px;border-bottom: 1px solid white; padding-bottom: 30px; margin-bottom: 30px;">
-                    <h3>Algorithm Projects</h3>
-                     <center> <p>Algorithm-based projects from past courses such as CPEN 221 and CPSC 221.  </p></center>
-                    <p style="margin-bottom: 20px;"> <u ><em>Algorithms</em></u> <br> BFS, DFS, DP, Tree Traversal</p>
-                </div>
-            </section>
-            <section class="row">
-                
-            </section>
-        
-        </section>
-    
-    </div>
-        
-        <div class="modal fade" id="MLModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-                        <div class="modal-content">
-                         <div class="modal-header pl-0">
-                             <h2 class="modal-title w-100 text-center position-absolute">Machine Learning Simulation</h2>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                          <div class="modal-body">
-                                <p>In Progress...</p>
-                           
-                           
-                          </div>
-                         
-                        </div>
-                      </div>
-                    </div>
-        
-          <div class="modal fade" id="hedwigModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-                        <div class="modal-content">
-                         <div class="modal-header pl-0">
-                             <h2 class="modal-title w-100 text-center position-absolute">Hedwig</h2>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                          <div class="modal-body">
-                         
-                           
-                             <p>In Progress...</p>
-                          </div>
-                         
-                        </div>
-                      </div>
-                    </div>
-        
-          <div class="modal fade" id="algorithmModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-                        <div class="modal-content">
-                         <div class="modal-header pl-0">
-                             <h2 class="modal-title w-100 text-center position-absolute">Algorithm Projects</h2>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                          <div class="modal-body">
-                         
-                             <p>In Progress...</p>
-                           
-                          </div>
-                         
-                        </div>
-                      </div>
-                    </div>
-        
-          <div class="modal fade" id="greenEatsModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-                        <div class="modal-content">
-                         <div class="modal-header pl-0">
-                             <h2 class="modal-title w-100 text-center position-absolute">greenEats</h2>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                          <div class="modal-body">
-                         
-                             <p>In Progress...</p>
-                           
-                          </div>
-                         
-                        </div>
-                      </div>
-                    </div>
-        
-        
-   <footer id="footer">
-            <section>
-                <p class="border-top footnote">Maxwell Yang | March 2020</p>
-                
-            </section>
-        </footer>
-        
-<!--         <table id="container">-->
-        
-<!--
-        <tr>
-            <td valign="bottom">
-                <div id="footer" class="border-top footnote">Maxwell Yang | March 2020</div>
-            </td>
-        </tr>
-    </table>
--->
-        
-<!--
-        <div id="about" >
-            <section >
-                <div class="title"><h3>About</h3></div>
-                <img class="border border-dark image-fluid pfp" src="./images/websitepfp.PNG" alt="Maxwell"/>
-                <center><p>My name is Maxwell Yang and I am a 3rd Year Engineering Physics student at UBC. I am passionate in learning all there is to mathematics and computer science. Looking to explore where I can take my passion, I am currently working on learning web development. Currently, I am spending this quarantine playing a lot of Animal Crossing and Super Smash Bros. in addition to making this website! Fun times.</p></center>
-            </section>
-        </div>
-        
-        <section id="projects">
-            <div class="container">
-                <div class="title"><h3>Projects</h3></div>
-                <div class="row">
-                    <div class="col-md-4 col-lg-6 project">
-                        <img>
-                        <h2>greenEats</h2>
-                        <center><p>Winner of nwHacks</p></center>
-                    </div>
-                    <div class="col-md-4 col-lg-6 project">
-                        <img>
-                        <h2>Machine Learning Simulation</h2>
-                        <center><p>Cool Python Stuff</p></center>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4 col-lg-6 project">
-                        <img>
-                        <h2>Autonomous Robot Project</h2>
-                        <center><p>ENPH 253 cool sauce</p></center>
-                    </div>
-                    <div class="col-md-4 col-lg-6 project">
-                        <img>
-                        <h2>Various Algorithmic Based Projects</h2>
-                        <center><p>CPEN 221, CPSC 221, CPSC 320</p></center>
-                    </div>
-                </div>
-            </div>
-        </section>
--->
-        
-        
-        
-        
+<div class="hero">
+  <nav>
+    <a href="#projects">Projects</a>
+    <a href="#about">About</a>
+  </nav>
+  <div>
+    <h1>Maxwell Yang</h1>
+    <p>Software developer and robot builder from Vancouver.</p>
+  </div>
+  <a id="swimmer" href="krillion/" aria-label="Someone is in the river"></a>
+</div>
 
-        
-<!--
-        Overlay
-        <div class="overlay">
-            
-            <div class="nav-container">
-                 <div class="nav-col">
-                
-                     <h2>About</h2>
-                     <ul>
-                        <li><a href="#">Biography</a></li>
-                         <li><a href="#">Resume</a></li>
-                         
-                     </ul>
-                
-                </div>
-                
-                <div class="nav-col">
-                    <h2>Program</h2>
-                    <ul>
-                        <li><a href="#">Engineering Physics</a></li>
-                        <li><a href="#">Relevant Courses</a></li>
-                        
-                        
-                        
-                    </ul>
-                
-                
-                
-                
-                </div>
-                
-                <div class="nav-col">
-                    <h2>Passion</h2>
-                    <ul>
-                        <li><a href="#">Movies</a></li>
-                        <li><a href="#">Projects</a></li>
-                       
-                        
-                        
-                    </ul>
-                
-                
-                
-                
-                </div>
-            
-            </div>
-        
-        </div>
--->
-        
-<!--
-           <div class="modal fade" id="aboutmodal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-                        <div class="modal-content">
-                         <div class="modal-header pl-0">
-                             <h2 class="modal-title w-100 text-center position-absolute">About Me</h2>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                          <div class="modal-body">
-                         
-                            <img src="images/websitepfp.PNG" class="pfp">
-                            <p class="border-top">My name is Maxwell Yang and I am a 3rd Year Engineering Physics student at UBC. I am passionate in learning all there is to mathematics and computer science. Looking to explore where I can take my passion, I am currently working on learning web development. Currently, I am spending this quarantine playing a lot of Animal Crossing and Super Smash Bros. in addition to making this website! Fun times. </p>
-                           
-                          </div>
-                         
-                        </div>
-                      </div>
-                    </div>
--->
-        
-        <script src="https://code.jquery.com/jquery-3.4.1.slim.min.js" integrity="sha384-J6qa4849blE2+poT4WnyKhv5vZF5SrPo0iEjwBvKU7imGFAV0wwj1yYfoRSJoZ+n" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js" integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo" crossorigin="anonymous"></script>
-       <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js" integrity="sha384-wfSDF2E50Y2D1uUdj0O3uMBJnjuUD4Ih7YwaYd1iqfktj0Uod8GCExl3Og8ifwB6" crossorigin="anonymous"></script>
-        <script src="js/myScript.js"></script>
-        <script src="js/aboutFade.js"></script>
-        
-       
-    </body>
-    
-    
-    
+<main>
+  <section id="projects" class="projects">
+    <h2>Projects</h2>
+    <article>
+      <img src="images/hedwig.jpg" alt="Hedwig, a wooden robot with its name laser-cut into the side and an arm on a vertical rail" loading="lazy">
+      <div>
+        <p class="place"><b>2nd</b> of 16 teams, UBC Engineering Physics Robot Competition, 2019</p>
+        <h3>Hedwig</h3>
+        <p>A fully autonomous robot, designed and built from scratch. I led the software: PID control for driving, and two STM32 Blue Pill boards talking to each other to move the arm.</p>
+        <p class="tools">C++, STM32, Onshape</p>
+        <a href="https://github.com/maxwellyang84/Team9-Robot">See Hedwig</a>
+      </div>
+    </article>
+    <article>
+      <img class="dark" src="images/greeneats.png" alt="The greenEats logo" loading="lazy">
+      <div>
+        <p class="place"><b>1st</b> of 145 teams, nwHacks 2020</p>
+        <h3>greenEats</h3>
+        <p>An app that keeps groceries from going to waste. Scan a receipt or just say what you bought, and it suggests recipes for whatever is about to expire.</p>
+        <p class="tools">Java, Android, Google Cloud, Azure, Standard Library</p>
+        <a href="https://devpost.com/software/greeneats">See greenEats</a>
+      </div>
+    </article>
+    <article>
+      <img src="images/ml-robot.jpg" alt="Top-down view of a simulated road course with parked cars, trees and crosswalks" loading="lazy">
+      <div>
+        <p class="place"><b>3rd</b> of 20 teams, simulated robot course, 2019</p>
+        <h3>Machine learning robot</h3>
+        <p>A simulated robot that drives itself around a parking course and reads licence plates as it goes, using computer vision and a neural network.</p>
+        <p class="tools">Python, ROS, Gazebo, OpenCV, TensorFlow, Keras</p>
+        <a href="https://github.com/maxwellyang84/enph353-ubc-parkingrobot-competition">See the robot</a>
+      </div>
+    </article>
+  </section>
+
+  <section id="about" class="about">
+    <img src="images/maxwell.jpg" alt="Maxwell smiling in front of a marina">
+    <div>
+      <h2>About me</h2>
+      <p>I'm Maxwell. I studied Engineering Physics at the University of British Columbia, with a minor in honours mathematics.</p>
+      <p>My early jobs were building an e-commerce platform as technical lead at Powerhouse Building Solutions, and an Android app for the Canadian Food Inspection Agency.</p>
+      <p>I made the first version of this site in 2020, during a lockdown full of Animal Crossing and Super Smash Bros.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <h2>Find me</h2>
+  <ul>
+    <li><a href="https://www.linkedin.com/in/maxwellyang84">LinkedIn</a></li>
+    <li><a href="https://github.com/maxwellyang84/">GitHub</a></li>
+    <li><a href="https://letterboxd.com/maxwellyang84/">Letterboxd</a></li>
+    <li><a href="https://open.spotify.com/user/maxwellyang84">Spotify</a></li>
+  </ul>
+</footer>
+
+<script src="krillion/sprites.js"></script>
+<script>document.getElementById("swimmer").append(MAXILLION_SPRITES.diver[0]);</script>
+</body>
 </html>
