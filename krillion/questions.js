@@ -112,9 +112,9 @@ window.MAXILLION_GAME = {
       answers: {
         plankton: ["Tokyo", "Seoul", "New York City|new york|nyc|ny", "Seattle"],
         tooClever: ["Whistler", "Santorini"],
-        schooler: ["Kyoto", "Osaka", "London|london england|london uk", "Los Angeles|la", "San Francisco|sf|san fran", "Toronto", "Bangkok", "Athens", "Portland|portland oregon", "Madrid", "Chicago", "Boston"],
+        schooler: ["Kyoto", "Osaka", "London|london england|london uk", "Los Angeles|la", "San Francisco|sf|san fran", "Toronto", "Bangkok", "Athens", "Portland, Oregon|portland|portland or", "Madrid", "Chicago", "Boston"],
         rare: ["Hiroshima", "Nara", "Yokohama", "Kobe", "Nagoya", "Busan|pusan", "Phuket", "Manila", "Cancún", "Vienna", "Budapest", "Florence|firenze", "Pisa", "Edinburgh|edinborough", "Dubrovnik", "Yellowknife"],
-        deepCut: ["Kamakura", "Kanazawa", "Miyajima|itsukushima", "Shirakawa-go|shirakawa", "Mostar", "Split", "Zagreb", "Thessaloniki", "Mountain View", "Santa Cruz", "Maine", "Provincetown|ptown", "Newport|newport rhode island|newport ri", "Segovia", "Toledo|toledo spain", "Lucca", "Cinque Terre|cinque terra", "Bologna"],
+        deepCut: ["Kamakura", "Kanazawa", "Miyajima|itsukushima", "Shirakawa-go|shirakawa", "Mostar", "Split", "Zagreb", "Thessaloniki", "Mountain View", "Santa Cruz", "Portland, Maine|maine|portland me", "Provincetown|ptown", "Newport|newport rhode island|newport ri", "Segovia", "Toledo|toledo spain", "Lucca", "Cinque Terre|cinque terra", "Bologna"],
         maxillion: ["Ljubuški|ljubuski bosnia|lubuski|ljubisky|kravica|kravice|kravica waterfall|kravica waterfalls|kravice waterfall|kravice waterfalls|kravica falls|kravice falls|waterfall|waterfalls|waterfall city|waterfall town|city with the waterfall|city with a waterfall|city with waterfall|city with the waterfalls|town with the waterfall|that city with the waterfall|the city with the waterfall in bosnia|bosnia waterfall"],
       },
     },
