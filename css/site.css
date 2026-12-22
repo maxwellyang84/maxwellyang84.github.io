@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light;
+  --ink: #17292d;
+  --soft: #52666b;
+  --river: #1b3b40;
+  --wine: #7a1c33;
+  --edge: max(5vw, 20px, calc((100vw - 1240px) / 2));
+}
+
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: #fff; color: var(--ink); font: 18px/1.6 Gabarito, "Trebuchet MS", sans-serif; overflow-x: clip; }
+img, svg { display: block; max-width: 100%; }
+a { color: var(--wine); text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid #1b6fae; outline-offset: 3px; }
+h1, h2, h3 { line-height: 1.05; font-weight: 800; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4.4vw, 54px); }
+section, footer { padding: clamp(56px, 8vw, 112px) var(--edge); }
+
+/* Name in the sky, river below it */
+.hero {
+  position: relative; min-height: 88vh; padding: 0 var(--edge); color: #fff;
+  display: flex; flex-direction: column;
+  background: linear-gradient(#1c303ca6, #1c303c40 60%, transparent 75%), url(../images/river.jpg) 50% 12% / cover #6f8797;
+}
+nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 28px; padding: 18px 0; }
+nav a { color: #fff; font-weight: 600; text-decoration: none; padding: 9px 0; }
+nav a:hover { text-decoration: underline; }
+.hero h1 { font-size: clamp(56px, 11.5vw, 168px); letter-spacing: -.025em; margin: clamp(12px, 5vh, 60px) 0 18px -.04em; }
+.hero p { font-size: clamp(20px, 2vw, 27px); line-height: 1.35; max-width: 25em; text-wrap: pretty; }
+
+/* Easter egg: a small swimmer in the river who bobs up when you get close */
+#swimmer { position: absolute; right: 21%; bottom: 17%; width: 48px; height: 44px; overflow: hidden; border-bottom: 2px solid #e6eee4b3; }
+#swimmer canvas { display: block; width: 48px; image-rendering: pixelated; translate: 0 16px; transition: translate .35s; animation: bob 3.4s ease-in-out infinite; }
+#swimmer:is(:hover, :focus-visible) canvas { translate: 0 2px; }
+@keyframes bob { 50% { transform: translateY(5px); } }
+.projects { display: grid; gap: clamp(48px, 7vw, 96px); }
+article { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 80px); align-items: center; }
+article:nth-of-type(even) > img { order: 1; }
+article img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 20px; }
+h3 { font-size: clamp(28px, 3vw, 40px); margin: 14px 0 12px; }
+.place { color: var(--soft); line-height: 1.35; }
+.place b { display: block; font-size: clamp(56px, 7vw, 92px); line-height: 1; color: var(--wine); letter-spacing: -.02em; }
+.tools { color: var(--soft); margin: 12px 0 8px; }
+article a { display: inline-block; padding: 8px 0; font-weight: 600; }
+
+.about { background: var(--wine); color: #fff; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(28px, 6vw, 96px); align-items: center; }
+.about img { width: 100%; aspect-ratio: 9 / 10; object-fit: cover; object-position: 50% 30%; border-radius: 20px; }
+.about p { max-width: 34em; margin-top: 20px; font-size: clamp(18px, 1.6vw, 21px); }
+
+footer { background: var(--river); color: #fff; }
+footer ul { list-style: none; padding: 0; margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 40px; }
+footer a { color: #fff; font-size: 22px; font-weight: 600; display: inline-block; padding: 8px 0; }
+
+@media (max-width: 700px) {
+  .hero { min-height: 80vh; }
+  article, .about { grid-template-columns: 1fr; }
+  article:nth-of-type(even) > img { order: 0; }
+  .about img { max-width: 340px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #swimmer canvas { animation: none; } }
