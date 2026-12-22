@@ -3,86 +3,139 @@
 <head>
 <meta charset="utf-8">
 <title>Maxwell Yang</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Maxwell Yang, software developer from Vancouver. Robots and hackathon projects.">
-<meta name="theme-color" content="#6f8797">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Maxwell Yang, software developer on the Elements team at Stripe, from Vancouver.">
+<meta name="theme-color" content="#a9bac0">
 <link rel="icon" href="images/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&display=swap">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
+<header>
+  <h1>Maxwell Yang</h1>
+  <p>Software developer at Stripe, from Vancouver</p>
+</header>
+<div class="street"><canvas id="view" aria-hidden="true"></canvas></div>
 
-<div class="hero">
-  <nav>
-    <a href="#projects">Projects</a>
-    <a href="#about">About</a>
-  </nav>
-  <div>
-    <h1>Maxwell Yang</h1>
-    <p>Software developer and robot builder from Vancouver.</p>
-  </div>
-  <a id="swimmer" href="krillion/" aria-label="Someone is in the river"></a>
-</div>
-
+<!-- js/street.js turns these into stops. data-x is where each one stands on the street;
+     data-snap is the corner of the drawing to use as its picture. -->
+<nav id="stops" aria-label="Stops along the street"></nav>
 <main>
-  <section id="projects" class="projects">
-    <h2>Projects</h2>
-    <article>
-      <img src="images/hedwig.jpg" alt="Hedwig, a wooden robot with its name laser-cut into the side and an arm on a vertical rail" loading="lazy">
-      <div>
-        <p class="place"><b>2nd</b> of 16 teams, UBC Engineering Physics Robot Competition, 2019</p>
-        <h3>Hedwig</h3>
-        <p>A fully autonomous robot, designed and built from scratch. I led the software: PID control for driving, and two STM32 Blue Pill boards talking to each other to move the arm.</p>
-        <p class="tools">C++, STM32, Onshape</p>
-        <a href="https://github.com/maxwellyang84/Team9-Robot">See Hedwig</a>
-      </div>
-    </article>
-    <article>
-      <img class="dark" src="images/greeneats.png" alt="The greenEats logo" loading="lazy">
-      <div>
-        <p class="place"><b>1st</b> of 145 teams, nwHacks 2020</p>
-        <h3>greenEats</h3>
-        <p>An app that keeps groceries from going to waste. Scan a receipt or just say what you bought, and it suggests recipes for whatever is about to expire.</p>
-        <p class="tools">Java, Android, Google Cloud, Azure, Standard Library</p>
-        <a href="https://devpost.com/software/greeneats">See greenEats</a>
-      </div>
-    </article>
-    <article>
-      <img src="images/ml-robot.jpg" alt="Top-down view of a simulated road course with parked cars, trees and crosswalks" loading="lazy">
-      <div>
-        <p class="place"><b>3rd</b> of 20 teams, simulated robot course, 2019</p>
-        <h3>Machine learning robot</h3>
-        <p>A simulated robot that drives itself around a parking course and reads licence plates as it goes, using computer vision and a neural network.</p>
-        <p class="tools">Python, ROS, Gazebo, OpenCV, TensorFlow, Keras</p>
-        <a href="https://github.com/maxwellyang84/enph353-ubc-parkingrobot-competition">See the robot</a>
-      </div>
-    </article>
-  </section>
-
-  <section id="about" class="about">
-    <img src="images/maxwell.jpg" alt="Maxwell smiling in front of a marina">
+  <section data-x="116" data-name="Stripe">
+    <img src="images/maxwell.jpg" alt="Maxwell in front of a marina">
     <div>
-      <h2>About me</h2>
-      <p>I'm Maxwell. I studied Engineering Physics at the University of British Columbia, with a minor in honours mathematics.</p>
-      <p>My early jobs were building an e-commerce platform as technical lead at Powerhouse Building Solutions, and an Android app for the Canadian Food Inspection Agency.</p>
-      <p>I made the first version of this site in 2020, during a lockdown full of Animal Crossing and Super Smash Bros.</p>
+      <h2>Stripe</h2>
+      <p>I'm a software developer on the Elements team. Elements are the ready-made pieces of a payment form that businesses put in their own checkouts.</p>
+      <p class="soft">June 2023 to now</p>
+      <a href="https://checkout.stripe.dev/">Try the demo</a>
+    </div>
+  </section>
+  <section data-x="372" data-name="Stripe Toronto">
+    <img data-snap="278,14" alt="The CN Tower in the rain">
+    <div>
+      <h2>Stripe, Toronto</h2>
+      <p>I first joined Stripe as an intern in Toronto, on the Efficiency team.</p>
+    </div>
+  </section>
+  <section data-x="528" data-name="Visier">
+    <img data-snap="496,46" alt="Office windows lit up in the shape of a bar chart">
+    <div>
+      <h2>Visier</h2>
+      <p>Software developer co-op on the Analysis and Visualization team.</p>
+      <p class="soft">September 2020 to August 2021</p>
+      <p class="soft">Earlier jobs: technical lead on an e-commerce platform at Powerhouse Building Solutions, and an Android app for the Canadian Food Inspection Agency.</p>
+    </div>
+  </section>
+  <section data-x="700" data-name="greenEats">
+    <img src="images/greeneats.png" alt="The greenEats logo">
+    <div>
+      <h2>greenEats</h2>
+      <p>An app that keeps groceries from going to waste. Scan a receipt or just say what you bought, and it suggests recipes for whatever is about to expire.</p>
+      <p class="soft">1st of 145 teams, nwHacks 2020. Java, Android, Google Cloud, Azure, Standard Library.</p>
+      <a href="https://devpost.com/software/greeneats">See it on Devpost</a>
+    </div>
+  </section>
+  <section data-x="880" data-name="Parking course">
+    <img src="images/ml-robot.jpg" alt="The simulated course from above">
+    <div>
+      <h2>Parking course</h2>
+      <p>A simulated robot that drives itself around a parking course and reads licence plates as it goes, using computer vision and a neural network.</p>
+      <p class="soft">3rd of 20 teams, 2019. Python, ROS, Gazebo, OpenCV, TensorFlow, Keras.</p>
+      <a href="https://github.com/maxwellyang84/enph353-ubc-parkingrobot-competition">See the code</a>
+    </div>
+  </section>
+  <section data-x="1070" data-name="Hedwig">
+    <img src="images/hedwig.jpg" alt="Hedwig, a wooden robot with its name laser-cut into the side">
+    <div>
+      <h2>Hedwig</h2>
+      <p>A fully autonomous robot, designed and built from scratch. I led the software: PID control for driving, and two STM32 boards talking to each other to move the arm.</p>
+      <p class="soft">2nd of 16 teams, UBC Engineering Physics Robot Competition, 2019. C++, STM32, Onshape.</p>
+      <a href="https://github.com/maxwellyang84/Team9-Robot">See the code</a>
+    </div>
+  </section>
+  <section data-x="1250" data-name="UBC">
+    <img data-snap="1201,0" alt="The UBC clock tower in the rain">
+    <div>
+      <h2>UBC</h2>
+      <p>I studied Engineering Physics here, with a minor in honours mathematics.</p>
+      <p class="soft">I made the first version of this site in 2020, during a lockdown full of Animal Crossing and Super Smash Bros.</p>
     </div>
   </section>
 </main>
-
 <footer>
-  <h2>Find me</h2>
-  <ul>
-    <li><a href="https://www.linkedin.com/in/maxwellyang84">LinkedIn</a></li>
-    <li><a href="https://github.com/maxwellyang84/">GitHub</a></li>
-    <li><a href="https://letterboxd.com/maxwellyang84/">Letterboxd</a></li>
-    <li><a href="https://open.spotify.com/user/maxwellyang84">Spotify</a></li>
-  </ul>
+  <a href="https://www.linkedin.com/in/maxwellyang84">LinkedIn</a>
+  <a href="https://github.com/maxwellyang84/">GitHub</a>
+  <a href="https://letterboxd.com/maxwellyang84/">Letterboxd</a>
+  <a href="https://open.spotify.com/user/maxwellyang84" id="spotify">Spotify</a>
 </footer>
 
+<!-- Opened by the Spotify link: a year of listening as an old profile page (js/wrapped.js) -->
+<dialog id="space" aria-labelledby="space-title">
+  <div class="page">
+    <div class="bar">
+      <h2 id="space-title">Maxwell's space</h2>
+      <button type="button" id="leave">Close</button>
+    </div>
+    <div class="me">
+      <div id="portrait"></div>
+      <p class="online">Online now!</p>
+      <h3>Music player</h3>
+      <div class="player">
+        <button type="button" id="play">Play</button>
+        <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p>An 8-bit tune made for this page</p>
+      </div>
+      <a href="https://open.spotify.com/user/maxwellyang84">Add me on Spotify</a>
+    </div>
+    <div class="music">
+      <h3>Maxwell's Top 5 artists</h3>
+      <ol class="friends" id="artists">
+        <li>Phoebe Bridgers</li>
+        <li>Olivia Rodrigo</li>
+        <li>Ryan Beatty</li>
+        <li>aespa</li>
+        <li>Noah Kahan</li>
+      </ol>
+      <h3>Top songs of 2026</h3>
+      <ol class="songs">
+        <li>Carla's Song</li>
+        <li>the cure</li>
+        <li>cigarette smoke</li>
+        <li>the feeling</li>
+        <li>Secret Language</li>
+      </ol>
+      <div class="stats">
+        <div><h3>Minutes listened</h3><p class="counter" role="img" aria-label="33,676"><b>3</b><b>3</b><b>6</b><b>7</b><b>6</b></p></div>
+        <div><h3>Top genre</h3><p class="genre">Bedroom Pop</p></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <script src="krillion/sprites.js"></script>
-<script>document.getElementById("swimmer").append(MAXILLION_SPRITES.diver[0]);</script>
+<script src="js/street.js"></script>
+<script src="js/wrapped.js"></script>
 </body>
 </html>
