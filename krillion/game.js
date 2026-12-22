@@ -1,0 +1,485 @@
+{
+  const GAME = window.MAXILLION_GAME;
+  const BOARD = window.MAXILLION_BOARD;
+  const SCENE = window.MAXILLION_SCENE;
+  const SOUND = window.MAXILLION_SOUND;
+  const TOTAL = GAME.prompts.length;
+  const MAX_POINTS = TOTAL * 100;
+
+  const TIERS = {
+    nothing: { name: "Nothing landed", points: 0, code: "0", emoji: "⬛", line: "The sea did not notice." },
+    plankton: { name: "Plankton", points: 10, code: "p", emoji: "🫧", line: "Everybody says that one." },
+    tooClever: { name: "Too clever", points: 15, code: "c", emoji: "🤡", line: "The obscure pick that everyone else also thought was obscure." },
+    schooler: { name: "Schooler", points: 30, code: "s", emoji: "🐟", line: "Solid. You swam with the school." },
+    rare: { name: "Rare", points: 60, code: "r", emoji: "🦑", line: "Not many go this way." },
+    deepCut: { name: "Deep cut", points: 85, code: "d", emoji: "🏮", line: "Now that is a proper answer." },
+    maxillion: { name: "One in a Maximillion", points: 100, code: "m", emoji: "🌟", line: "As deep as it goes." },
+  };
+
+  const EMOJI = Object.fromEntries(Object.values(TIERS).map((t) => [t.code, t.emoji]));
+  const emojis = (codes) => [...(codes ?? "")].map((c) => EMOJI[c] ?? "").join("");
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const metres = (points) => (points * 10).toLocaleString("en-CA") + "m";
+
+  /* ---------- Matching answers ---------- */
+
+  const normalise = (s) =>
+    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/&/g, " and ").replace(/\+/g, " plus ").replace(/#/g, " sharp ")
+      .replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+      .replace(/^(the|a|an) (?=.)/, "");
+
+  const digits = (s) => s.replace(/\D/g, "");
+
+  // Edit distance where swapping two neighbouring letters counts as one slip.
+  function distance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return d[a.length][b.length];
+  }
+
+  // `key` ignores spacing; `sorted` also ignores word order, for prompts with filler words.
+  function parse(text, { ignore }) {
+    const words = normalise(text).split(" ").filter((w) => w && !ignore?.includes(w));
+    const key = words.join("");
+    if (ignore) words.sort();
+    return { words, key, sorted: words.join("") };
+  }
+
+  const LOOKUP = GAME.prompts.map((p) =>
+    Object.entries(p.answers).flatMap(([tier, list]) =>
+      list.flatMap((entry) => {
+        const names = entry.split("|");
+        return names.map((n) => ({ ...parse(n, p), answer: names[0], tier }));
+      })));
+
+  // How many slips apart two answers are, or Infinity if that's too many to be a typo.
+  // Going word by word keeps "Canucks Sharks" from passing as "Canucks Stars".
+  function slips(a, b) {
+    // "Cars 2" is never a typo of "Cars 3".
+    if (digits(a.key) !== digits(b.key)) return Infinity;
+    if (a.words.length !== b.words.length) {
+      if (Math.min(a.key.length, b.key.length) < 8 || Math.abs(a.key.length - b.key.length) > 1) return Infinity;
+      return distance(a.key, b.key) <= 1 ? 1 : Infinity;
+    }
+    let total = 0;
+    for (const [i, word] of a.words.entries()) {
+      const shorter = Math.min(word.length, b.words[i].length);
+      const gap = distance(word, b.words[i]);
+      if (gap > (shorter >= 9 ? 2 : shorter >= 5 ? 1 : 0)) return Infinity;
+      total += gap;
+    }
+    return total <= 2 ? total : Infinity;
+  }
+
+  function findAnswer(index, text) {
+    const typed = parse(text, GAME.prompts[index]);
+    if (!typed.key) return null;
+    // A drafted prompt with no answers yet takes anything, so the game can be tried out.
+    if (GAME.placeholder && !LOOKUP[index].length) return { answer: text.trim(), tier: "schooler" };
+    const exact = LOOKUP[index].find((e) => e.key === typed.key || e.sorted === typed.sorted);
+    if (exact) return exact;
+    if (GAME.prompts[index].not?.some((n) => parse(n, {}).key === typed.key)) return null;
+    let best = null;
+    let fewest = Infinity;
+    for (const e of LOOKUP[index]) {
+      const gap = slips(e, typed);
+      if (gap < fewest) [best, fewest] = [e, gap];
+    }
+    return best;
+  }
+
+  /* ---------- Saved progress: one dive each, and a refresh doesn't restart it ---------- */
+
+  const STORE = "maxillion:dive:" + GAME.edition;
+  let dive = null;
+  try { dive = JSON.parse(localStorage.getItem(STORE)); } catch { /* start fresh */ }
+  const remember = () => { try { localStorage.setItem(STORE, JSON.stringify(dive)); } catch { /* private mode */ } };
+  const score = () => (dive ? dive.rounds.reduce((sum, r) => sum + TIERS[r.tier].points, 0) : 0);
+
+  const codes = () => dive.rounds.map((r) => TIERS[r.tier].code).join("");
+
+  /* ---------- Scene ---------- */
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let shownPoints = 0;
+  let counting = 0;
+
+  function sinkTo(points, animate = true) {
+    SCENE.sink(points / 100, animate);
+    cancelAnimationFrame(counting);
+    const from = shownPoints;
+    const start = performance.now();
+    const paint = (value) => {
+      shownPoints = value;
+      $("depth").textContent = metres(Math.round(value));
+      $("score").textContent = Math.round(value);
+    };
+    if (!animate || calm.matches || from === points) return paint(points);
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 1600);
+      paint(from + (points - from) * (1 - (1 - t) ** 3));
+      if (t < 1) counting = requestAnimationFrame(step);
+      else paint(points);
+    };
+    counting = requestAnimationFrame(step);
+  }
+
+  function drawPips() {
+    const done = dive?.rounds.length ?? 0;
+    $("pips").innerHTML = GAME.prompts.map((_, i) =>
+      `<i class="${dive?.rounds[i]?.tier ?? (i === done ? "now" : "")}"></i>`).join("");
+    const at = document.body.dataset.screen === "prompt" ? done + 1 : done;
+    $("which").textContent = `${at} of ${TOTAL}`;
+  }
+
+  const labelMute = () => { $("mute").textContent = SOUND.muted ? "sound off" : "sound on"; };
+  $("mute").onclick = () => { SOUND.toggle(); labelMute(); };
+  labelMute();
+
+  /* ---------- Screens ---------- */
+
+  const tag = $("tag");
+  let ticking = 0;
+
+  function show(name, html) {
+    clearInterval(ticking);
+    document.body.dataset.screen = name;
+    SCENE.mode(name === "board" ? "start" : name);
+    tag.innerHTML = html;
+    drawPips();
+  }
+
+  function startScreen() {
+    show("start", `
+      <div class="title">
+        <h1>Maximillion</h1>
+        <p>${TOTAL} prompts. ${GAME.seconds} seconds each. How well do you know Maxwell?</p>
+      </div>
+      <div class="under">
+        <form id="join" autocomplete="off">
+          <label for="name">Your name, for the leaderboard</label>
+          <input id="name" maxlength="20" required autocapitalize="words" spellcheck="false">
+          <button class="big">▼ Begin descent ▼</button>
+          <p id="say" role="status"></p>
+        </form>
+        <ul class="rules">
+          <li>Rare answers sink</li>
+          <li>Wrong ones cost time</li>
+          <li>One dive only</li>
+        </ul>
+        <p class="foot"><button type="button" class="link" id="peek">leaderboard</button>
+          ${GAME.placeholder ? "<span>test questions for now</span>" : ""}</p>
+      </div>`);
+
+    $("peek").onclick = () => boardScreen();
+    $("join").onsubmit = async (e) => {
+      e.preventDefault();
+      const name = $("name").value.trim().replace(/\s+/g, " ");
+      const button = $("join").querySelector("button");
+      if (!name) return;
+      button.disabled = true;
+      $("say").textContent = "";
+      try {
+        const rows = await BOARD.list(GAME.edition);
+        if (rows.some((r) => BOARD.same(r.name, name))) {
+          $("say").textContent = `${name} has already dived. Pick another name.`;
+          button.disabled = false;
+          return;
+        }
+      } catch { /* The board is down: play on, saving is retried at the end. */ }
+      dive = { name, rounds: [], deadline: 0, saved: false };
+      SOUND.play("dive");
+      nextPrompt();
+    };
+  }
+
+  function nextPrompt() {
+    dive.deadline = Date.now() + GAME.seconds * 1000;
+    dive.revealed = false;
+    remember();
+    promptScreen();
+  }
+
+  function promptScreen() {
+    const index = dive.rounds.length;
+    const { prompt, note } = GAME.prompts[index];
+    show("prompt", `
+      <section class="panel">
+        <p class="count">Prompt ${index + 1} of ${TOTAL}</p>
+        <h2>${esc(prompt)}</h2>
+        <p class="note">${note ? esc(note) : "▼ rarer answers sink deeper ▼"}</p>
+      </section>
+      <form id="answer" class="dock" autocomplete="off">
+        <p id="say" role="status"></p>
+        <b id="secs"></b>
+        <input id="guess" aria-label="Your answer" placeholder="type one answer" maxlength="80"
+          autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="go">Dive</button>
+        <div class="clock"><div id="left"></div></div>
+      </form>`);
+    const guess = $("guess");
+    guess.focus({ preventScroll: true });
+
+    const finish = (found) => {
+      dive.rounds.push(found
+        ? { tier: found.tier, answer: found.answer }
+        : { tier: "nothing", answer: guess.value.trim() });
+      dive.revealed = true;
+      remember();
+      revealScreen();
+    };
+    $("answer").onsubmit = (e) => {
+      e.preventDefault();
+      if (!guess.value.trim() || Date.now() >= dive.deadline) return;
+      const found = findAnswer(index, guess.value);
+      if (found) return finish(found);
+      SOUND.play("wrong");
+      $("say").textContent = `“${guess.value.trim()}”: not on the list. Try again.`;
+      guess.select();
+    };
+    let lastSecond = 6;
+    const tick = () => {
+      const left = Math.max(0, dive.deadline - Date.now());
+      const second = Math.ceil(left / 1000);
+      $("left").style.width = (left / (GAME.seconds * 10)) + "%";
+      $("secs").textContent = second;
+      tag.classList.toggle("hurry", left <= 5000);
+      if (second && second < lastSecond) {
+        lastSecond = second;
+        SOUND.play("tick");
+      }
+      // A right answer still sitting in the box when time runs out counts.
+      if (!left) finish(findAnswer(index, guess.value));
+    };
+    ticking = setInterval(tick, 100);
+    tick();
+  }
+
+  function revealScreen(animate = true) {
+    const round = dive.rounds.at(-1);
+    const tier = TIERS[round.tier];
+    const last = dive.rounds.length === TOTAL;
+    tag.classList.remove("hurry");
+    SCENE.tier(round.tier);
+    show("reveal", `
+      <section class="reveal ${round.tier}">
+        <h2>${tier.name}</h2>
+        <p>${round.answer ? `“${esc(round.answer)}”` : "Out of time"}</p>
+        <p>${tier.points ? `<em>+${tier.points} pts</em> · sink ${metres(tier.points)}` : "+0 pts"}</p>
+        <p class="note">${tier.line}</p>
+      </section>
+      <div class="next"><button id="on" class="big">${last ? "See results" : "Descend ▼"}</button></div>`);
+    if (animate) SOUND.play(round.tier);
+    // A stray second press of Enter shouldn't skip the reveal.
+    const shownAt = Date.now();
+    $("on").onclick = () => {
+      if (Date.now() - shownAt < 350) return;
+      if (last) return endScreen();
+      SOUND.play("dive");
+      nextPrompt();
+    };
+    $("on").focus({ preventScroll: true });
+    sinkTo(score(), animate);
+  }
+
+  function boardRows(rows) {
+    let rank = 0;
+    return rows.map((r, i) => {
+      if (!i || r.score !== rows[i - 1].score) rank = i + 1;
+      const me = dive?.saved && BOARD.same(r.name, dive.name);
+      return `<li class="${me ? "me" : ""}"><b>${rank}</b><span>${esc(r.name)}</span>
+        <em>${esc(r.score)}</em><i class="dive">${emojis(r.dive)}</i></li>`;
+    }).join("");
+  }
+
+  async function fillBoard() {
+    const slot = $("board");
+    slot.innerHTML = `<p class="note">Loading scores…</p>`;
+    try {
+      const rows = await BOARD.list(GAME.edition);
+      if (!slot.isConnected) return;
+      slot.innerHTML = rows.length
+        ? `<ol class="board">${boardRows(rows)}</ol>`
+        : `<p class="note">Nobody has dived yet. The top spot is free.</p>`;
+    } catch {
+      if (!slot.isConnected) return;
+      slot.innerHTML = `<p class="note">The scores didn't load.</p><button type="button" class="link">Try again</button>`;
+      slot.querySelector("button").onclick = fillBoard;
+      return;
+    }
+    if (!BOARD.shared) {
+      slot.insertAdjacentHTML("beforeend",
+        `<p class="note">Scores are saved in this browser only until the shared leaderboard is set up.</p>`);
+    }
+  }
+
+  function boardScreen() {
+    show("board", `<div class="title"><h1>Maximillion</h1></div><section class="sheet"><h2>Leaderboard</h2><div id="board"></div><button id="back" class="big">Back</button></section>`);
+    $("back").onclick = startScreen;
+    fillBoard();
+  }
+
+  async function saveScore() {
+    const slot = $("save");
+    if (dive.saved) { slot.innerHTML = ""; return fillBoard(); }
+    slot.innerHTML = `<p class="note">Saving your score…</p>`;
+    try {
+      try {
+        await BOARD.save(GAME.edition, dive.name, score(), codes());
+      } catch (err) {
+        // An earlier try may have reached the board even though its reply got lost.
+        const ours = err instanceof BOARD.NameTaken && dive.tried === dive.name
+          && (await BOARD.list(GAME.edition)).some((r) => BOARD.same(r.name, dive.name) && r.score === score());
+        if (!ours) throw err;
+      }
+      dive.saved = true;
+      remember();
+      slot.innerHTML = "";
+    } catch (err) {
+      if (!(err instanceof BOARD.NameTaken)) dive.tried = dive.name;
+      remember();
+      const taken = err instanceof BOARD.NameTaken;
+      slot.innerHTML = `
+        <form id="retry" autocomplete="off">
+          <label for="rename">${taken ? `Someone called ${esc(dive.name)} got there first. Pick another name.` : "Your score didn't save. Check your connection and try again."}</label>
+          <div class="field"><input id="rename" maxlength="20" required value="${esc(dive.name)}"><button class="go">Save</button></div>
+        </form>`;
+      $("retry").onsubmit = (e) => {
+        e.preventDefault();
+        const name = $("rename").value.trim().replace(/\s+/g, " ");
+        if (!name) return;
+        dive.name = name;
+        remember();
+        saveScore();
+      };
+    }
+    fillBoard();
+  }
+
+  // Every accepted answer to one question, deepest first, with a tier filter and a search.
+  function fillAnswers(slot, index) {
+    // Like normalise, but keeps a leading "the" so "the o" finds "The Odyssey".
+    const whole = (s) => normalise("x " + s).slice(2);
+    const yours = dive.rounds[index];
+    const { prompt, answers } = GAME.prompts[index];
+    const all = Object.keys(TIERS).reverse().flatMap((tier) =>
+      (answers[tier] ?? []).map((entry) => {
+        const names = entry.split("|");
+        const spellings = names.map(whole);
+        return { tier, name: names[0], find: [...spellings, ...spellings.map((s) => s.replace(/ /g, ""))].join("|") };
+      }));
+    if (!all.length) {
+      slot.innerHTML = `<p class="note">No answer list for this one yet.</p>`;
+      return;
+    }
+    const tiers = [...new Set(all.map((a) => a.tier))];
+    slot.innerHTML = `
+      <div class="filters" role="group" aria-label="Show one tier">
+        <button type="button" data-tier="" aria-pressed="true">All ${all.length}</button>
+        ${tiers.map((t) => `<button type="button" data-tier="${t}" aria-pressed="false" title="${TIERS[t].name}"
+          aria-label="${TIERS[t].name}"><i class="emoji">${TIERS[t].emoji}</i> ${all.filter((a) => a.tier === t).length}</button>`).join("")}
+      </div>
+      <input type="search" class="find" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+        aria-label="Search answers: ${esc(prompt)}" placeholder="Search all answers">
+      <ul class="found" tabindex="0" aria-label="Answers"></ul>`;
+    const search = slot.querySelector(".find");
+    let only = "";
+    const draw = () => {
+      const typed = whole(search.value);
+      const rows = all.filter((a) => (!only || a.tier === only) && a.find.includes(typed));
+      slot.querySelector(".found").innerHTML = rows.map((a) => {
+        const mine = a.tier === yours.tier && a.name === yours.answer;
+        return `<li class="${a.tier}${mine ? " me" : ""}"><i class="emoji">${TIERS[a.tier].emoji}</i>
+          <span>${esc(a.name)}${mine ? " <small>your answer</small>" : ""}</span><em>${TIERS[a.tier].points}</em></li>`;
+      }).join("") || `<li class="none">Not on the list.</li>`;
+      slot.querySelector(".found").scrollTop = 0;
+    };
+    search.oninput = draw;
+    // On a phone, bring the search and its results above the keyboard.
+    search.onfocus = () => setTimeout(() => {
+      if (document.body.classList.contains("typing")) search.scrollIntoView({ block: "start" });
+    }, 350);
+    slot.querySelectorAll(".filters button").forEach((button) => {
+      button.onclick = () => {
+        only = button.dataset.tier;
+        slot.querySelectorAll(".filters button").forEach((b) => b.setAttribute("aria-pressed", b === button));
+        search.placeholder = only ? `Search ${TIERS[only].name} answers` : "Search all answers";
+        draw();
+      };
+    });
+    draw();
+  }
+
+  function endScreen() {
+    const points = score();
+    show("end", `
+      <section class="sheet" tabindex="0" aria-label="Results">
+      <p class="count">${esc(dive.name)}, you reached</p>
+      <h2 class="final">${metres(points)}</h2>
+      <p>${points} of ${MAX_POINTS} points</p>
+      <div id="save"></div>
+      <h3>Leaderboard</h3>
+      <div id="board"></div>
+      <h3>Your dive</h3>
+      <p class="note">Tap a question to see every answer.</p>
+      <ol class="recap">${dive.rounds.map((r, i) => `
+        <li><details name="answers">
+          <summary>
+            <span>${esc(GAME.prompts[i].prompt)}</span>
+            <i class="emoji">${TIERS[r.tier].emoji}</i>
+            <b>${r.tier === "nothing" ? "Nothing landed" : esc(r.answer)}</b>
+            <em class="${r.tier}">${TIERS[r.tier].points}</em>
+          </summary>
+          <div class="answers"></div>
+        </details></li>`).join("")}</ol>
+      <button id="share" class="big">Copy result</button></section>`);
+    tag.querySelectorAll(".recap details").forEach((box, i) => {
+      box.ontoggle = () => {
+        const slot = box.querySelector(".answers");
+        if (box.open && !slot.hasChildNodes()) fillAnswers(slot, i);
+      };
+    });
+    $("share").onclick = async () => {
+      const text = `Maximillion 🦐\n${points}\n\n${emojis(codes())}\n${location.href.split(/[?#]/)[0]}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        $("share").textContent = "Copied";
+      } catch {
+        prompt("Copy your result:", text);
+      }
+    };
+    saveScore();
+  }
+
+  /* ---------- Start, or pick up where this browser left off ---------- */
+
+  // Keep the tag above a phone's on-screen keyboard.
+  const view = window.visualViewport;
+  if (view) {
+    const fit = () => {
+      const hidden = Math.max(0, window.innerHeight - view.height - view.offsetTop);
+      document.documentElement.style.setProperty("--keyboard", hidden + "px");
+      document.body.classList.toggle("typing", hidden > 120);
+    };
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+  }
+
+  sinkTo(score(), false);
+  if (!dive) startScreen();
+  else if (dive.rounds.length === TOTAL) endScreen();
+  else if (dive.revealed) revealScreen(false);
+  else promptScreen();
+}

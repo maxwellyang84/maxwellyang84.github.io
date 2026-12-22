@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maximillion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&text=%F0%9F%AB%A7%F0%9F%A4%A1%F0%9F%90%9F%F0%9F%A6%91%F0%9F%8F%AE%F0%9F%8C%9F%E2%AC%9B&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A holiday trivia dive. The rarer your answer, the deeper you sink.">
+<meta name="theme-color" content="#122a63">
+<link rel="icon" href="../images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+
+<canvas id="sea" aria-hidden="true"></canvas>
+<canvas id="marks" aria-hidden="true"></canvas>
+<div id="crt" aria-hidden="true"></div>
+
+<header>
+  <p class="box depth"><span>DEPTH</span><b id="depth">0m</b></p>
+  <div class="progress"><div id="pips" aria-hidden="true"></div><span id="which"></span></div>
+  <p class="box score"><span>SCORE</span><b id="score">0</b></p>
+</header>
+
+<main id="tag"></main>
+
+<nav>
+  <a href="../">◀ maxwell yang</a>
+  <button id="mute" type="button">sound on</button>
+</nav>
+<noscript>Maximillion needs JavaScript to run.</noscript>
+
+<script src="questions.js"></script>
+<script src="leaderboard.js"></script>
+<script src="sprites.js"></script>
+<script src="scene.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
