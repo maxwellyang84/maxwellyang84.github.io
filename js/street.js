@@ -1,4 +1,4 @@
-/* The rainy street on the homepage. It is drawn once, small, in code; then a slice of it
+/* The street on the homepage, with San Francisco, Toronto and Vancouver weather along it. It is drawn once, small, in code; then a slice of it
    is copied to the page each frame and scaled up. Walking right goes back in time. */
 {
   const W = 1780;     // length of the street
@@ -16,7 +16,7 @@
 
   const [world, g] = make(W, G);
   const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", " ": "000000000000000" };
+  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", D: "110101101101110", W: "1000110001101011101110001", K: "101110100110101", B: "110101110101110", X: "101101010101101", 0: "111101101101111", 1: "010110010010111", 3: "111001011001111", 5: "111100111001111", 8: "111101111101111", 9: "111101111001111", "%": "101001010100101", " ": "000000000000000" };
   const wide = (ch) => GLYPH[ch].length / 5; // Every letter is five pixels tall
   const write = (t, x, y, c, s = 1) => { for (const ch of t) { [...GLYPH[ch]].forEach((b, n) => b === "1" && r(c, x + n % wide(ch) * s, y + Math.floor(n / wide(ch)) * s, s, s)); x += (wide(ch) + 1) * s; } };
   const fir = (x, h) => {
@@ -142,13 +142,15 @@
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const on = rnd() > .35; if (y === 2 && (x === 2 || x === 3)) continue; pane(341 + x * 11, 52 + y * 12, on, 7, 8); r("#8e7a74", 340 + x * 11, 60 + y * 12, 9, 1); }
   r("#453835", 359, 37, 2, 8); r("#453835", 385, 37, 2, 8); sign("images/stripe.svg", 353, 20, 31, 13, "#635bff", "#4a43cf");
   // The office was inside a Hudson's Bay building, so the B from its old logo and its blanket stripes are over the door
-  sign("images/the-bay.png", 358, 72, 22, 20);
+  sign("images/the-bay.png", 361, 76, 15, 14);
   r("#f3e9d2", 350, 95, 46, 4); r("#cfc3a8", 350, 98, 46, 1);
   ["#2f7a4f", "#c8372d", "#e9b93a", "#2f3f7a"].forEach((c, i) => r(c, 363 + i * 6, 95, 3, 4));
   r("#ffe9b8", 356, 99, 34, 17); r("#6b5a56", 372, 98, 2, 18); r("#d59c56", 356, 113, 34, 3);
   r("#c23a32", 258, 94, 66, 18); r("#93291f", 258, 107, 66, 5); r("#eef2ee", 258, 104, 66, 2); r("#93291f", 260, 91, 62, 3); r("#2a3237", 290, 84, 1, 7); r("#2a3237", 284, 83, 13, 1);
   for (let i = 0; i < 6; i++) r("#ffe6a8", 262 + i * 10, 96, 7, 6); r("#ffe9b8", 321, 106, 3, 2); r("#1b1f22", 266, 112, 10, 4); r("#1b1f22", 306, 112, 10, 4);
   fir(432, 48); fir(448, 34);
+  for (const [x, y, w] of [[330, 43, 86], [330, 44, 86], [353, 19, 39], [350, 94, 46], [293, 29, 14], [289, 35, 22], [260, 90, 62], [262, 89, 20], [296, 89, 22]]) r("#f4f8fa", x, y, w, 1); // Snow has settled on everything
+  for (const [x, h] of [[432, 48], [448, 34]]) for (let i = 0; i < h; i++) if (i % 9 < 3) { const w = Math.floor((i % 9) * .55 + i * .17); r(i % 9 < 2 ? "#f4f8fa" : "#c9d6dc", x - w, G - 5 - h + i, w * 2 + 1, 1); }
 
   // Visier was done from home, so its sign is on the roof. He opens the door, and the front fades away once he is in.
   fir(484, 40);
@@ -177,20 +179,17 @@
 
   // The parking course
   const car = (x, c, d) => { r(d, x, G - 8, 34, 6); r(c, x + 1, G - 10, 32, 4); r(c, x + 7, G - 16, 19, 7); r("#9fb6bf", x + 9, G - 15, 7, 5); r("#9fb6bf", x + 18, G - 15, 6, 5); r("#1b1f22", x + 5, G - 5, 6, 5); r("#1b1f22", x + 24, G - 5, 6, 5); r("#eef2ee", x + 13, G - 6, 8, 3); r("#444455", x + 14, G - 5, 6, 1); };
-  fir(424, 40); fir(440, 26); fir(556, 46); fir(540, 28);
-  for (let i = 0; i < 23; i++) r("#5d6b70", 424 + i * 6, G - 22, 1, 22); r("#5d6b70", 424, G - 22, 133, 1); r("#5d6b70", 424, G - 12, 133, 1);
-  car(438, "#a9473f", "#83342e"); car(520, "#4f7d9c", "#3a617b");
+  fir(424, 40); fir(440, 26); fir(566, 46); fir(550, 28);
+  r("#2a3237", 484, 70, 2, 46); r("#2a3237", 514, 70, 2, 46); r("#2a3237", 476, 45, 48, 27); // The back of the screen; what it shows is drawn live
+  for (let i = 0; i < 25; i++) r("#5d6b70", 424 + i * 6, G - 22, 1, 22); r("#5d6b70", 424, G - 22, 145, 1); r("#5d6b70", 424, G - 12, 145, 1);
+  car(438, "#a9473f", "#83342e"); car(532, "#4f7d9c", "#3a617b");
   r("#dfe5e2", 416, G - 40, 2, 40); r("#2f5f9c", 410, G - 52, 14, 14); write("P", 414, G - 50, "#ffffff", 2);
-  r("#e3c95a", 483, G - 8, 18, 6); r("#c3a83f", 483, G - 4, 18, 2); r("#1b1f22", 484, G - 3, 5, 3); r("#1b1f22", 495, G - 3, 5, 3); r("#2a3237", 491, G - 16, 2, 8); r("#2a3237", 488, G - 20, 8, 5); r("#7be0ff", 494, G - 19, 2, 3);
-  lamp(582);
+  lamp(574);
 
   // The workshop with its door up, and Hedwig inside
-  r("#7f8b8c", 612, 54, 116, 62); for (let i = 0; i < 29; i++) r("#737f80", 612 + i * 4, 54, 1, 62); r("#535d5f", 608, 50, 124, 5); r("#657072", 720, 54, 8, 62);
-  r("#2b2622", 636, 70, 68, 46); r("#4f4437", 636, 70, 68, 30); r("#9aa5a6", 636, 70, 68, 5); r("#838e8f", 636, 73, 68, 1); r("#fff1c4", 652, 77, 36, 2);
-  for (let i = 0; i < 6; i++) r(["#c65a48", "#d8d8cf", "#e0b04c"][i % 3], 640 + i * 4, 84, 2, 7); r("#7a6246", 638, 91, 26, 2); r("#3a332c", 636, 112, 68, 4);
-  r("#a77f55", 662, 96, 30, 16); r("#8d6843", 654, 102, 8, 10); r("#c3986a", 662, 96, 30, 1); r("#d24a3f", 660, 94, 9, 2); r("#d24a3f", 685, 94, 9, 2); for (let i = 0; i < 6; i++) r("#4d3823", 665 + i * 5, 108, 2, 1);
-  r("#6b4c2e", 670, 100, 2, 6); r("#6b4c2e", 674, 100, 2, 6); r("#6b4c2e", 670, 103, 6, 1); r("#6b4c2e", 678, 103, 8, 1);
-  r("#8f999a", 675, 80, 2, 15); r("#8f999a", 681, 80, 2, 15); r("#c9d6d8", 670, 83, 14, 7); r("#2a3237", 684, 84, 4, 4); r("#e0b04c", 678, 86, 3, 3); r("#eef2ee", 656, 112, 6, 4); r("#1b1f22", 680, 112, 5, 4);
+  r("#7f8b8c", 598, 54, 130, 62); for (let i = 0; i < 33; i++) r("#737f80", 598 + i * 4, 54, 1, 62); r("#535d5f", 594, 50, 138, 5); r("#657072", 720, 54, 8, 62);
+  r("#2b2622", 604, 64, 108, 52); r("#4f4437", 604, 64, 108, 44); r("#5b4f41", 604, 69, 108, 14); r("#9aa5a6", 604, 64, 108, 5); r("#838e8f", 604, 67, 108, 1); r("#3a332c", 604, 108, 108, 8);
+  r("#cfc7b4", 606, 113, 92, 1); // The line it follows
   lamp(752);
 
   // UBC's clock tower and library
@@ -198,6 +197,10 @@
   r("#b9b4a8", 812, 4, 22, 112); r("#cbc6ba", 812, 4, 5, 112); r("#9b968b", 829, 4, 5, 112); r("#5b574f", 819, 34, 3, 78); r("#5b574f", 825, 34, 2, 78); r("#a39e92", 810, 2, 26, 3);
   r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); r("#3a3834", 822, 15, 2, 6); r("#3a3834", 822, 20, 5, 2);
   fir(774, 50); fir(902, 60); fir(920, 44); fir(936, 30);
+
+  // The Magdalena Bay tour poster on the bedroom wall, 17 by 23 but drawn with finer pixels
+  const poster = new Image();
+  poster.src = "images/poster.png";
 
   // The bedroom behind the front of the house
   const HOME = 688, ROOM = 82, STEP = 705, BED = 740; // The house and its width, its front door, and where he sits
@@ -207,10 +210,8 @@
     b("#eef2ee", 0, 0, ROOM, 54); b("#d9c3a0", 2, 1, 78, 48); b("#e6d3b3", 2, 1, 78, 2); for (let x = 8; x < 80; x += 8) b("#d2ba95", x, 3, 1, 44); b("#f1e6d0", 2, 46, 78, 2);
     b("#b58a5e", 2, 48, 78, 6); for (let x = 9; x < 80; x += 13) b("#9c744b", x, 48, 1, 6);
     // Window, with the rain outside
-    b("#ffffff", 21, 8, 20, 20); b("#8fa9b5", 23, 10, 16, 16); b("#6f888b", 23, 20, 16, 6); b("#2f5146", 28, 15, 3, 11); b("#2f5146", 26, 19, 7, 7); b("#c9d8dd", 34, 12, 1, 3); b("#c9d8dd", 25, 13, 1, 3); b("#c9d8dd", 37, 18, 1, 3); b("#ffffff", 30, 10, 1, 16);
-    b("#b9574a", 18, 7, 5, 24); b("#b9574a", 39, 7, 5, 24); b("#9a4439", 21, 7, 1, 24); b("#9a4439", 41, 7, 1, 24); b("#6b4c3a", 16, 6, 30, 1);
-    // A mask on its hook by the door
-    b("#6b4c3a", 8, 11, 3, 1); b("#dfeaf0", 7, 12, 1, 3); b("#dfeaf0", 11, 12, 1, 3); b("#9fd0e4", 7, 15, 5, 4); b("#7db6cf", 7, 17, 5, 1);
+    b("#ffffff", 28, 8, 20, 20); b("#8fa9b5", 30, 10, 16, 16); b("#6f888b", 30, 20, 16, 6); b("#2f5146", 35, 15, 3, 11); b("#2f5146", 33, 19, 7, 7); b("#c9d8dd", 41, 12, 1, 3); b("#c9d8dd", 32, 13, 1, 3); b("#c9d8dd", 44, 18, 1, 3); b("#ffffff", 37, 10, 1, 16);
+    b("#b9574a", 25, 7, 5, 24); b("#b9574a", 46, 7, 5, 24); b("#9a4439", 28, 7, 1, 24); b("#9a4439", 48, 7, 1, 24); b("#6b4c3a", 24, 6, 28, 1);
     // The graduation Pikachu plush: black gown with red trim and a diploma
     const plush = { K: "#22222a", k: "#474955", r: "#d8303a", Y: "#ffd944", o: "#dda325", R: "#e8503f", n: "#5a3a22", W: "#ffffff", d: "#b9bfc6" };
     [
@@ -237,7 +238,7 @@
       "....YYYY...YYYY....",
     ].forEach((row, y) => [...row].forEach((ch, x) => plush[ch] && b(plush[ch], 6 + x, 30 + y, 1, 1)));
     // A string of lights over the bed
-    for (let i = 0; i < 8; i++) { const y = 5 + [0, 1, 2, 2, 2, 2, 1, 0][i]; b("#7a6a55", 46 + i * 4, y, 4, 1); b(["#ffd36b", "#ff8fa0", "#8fe0c0"][i % 3], 47 + i * 4, y + 1, 2, 2); }
+    for (let i = 0; i < 6; i++) { const y = 5 + [0, 1, 2, 2, 1, 0][i]; b("#7a6a55", 54 + i * 4, y, 4, 1); b(["#ffd36b", "#ff8fa0", "#8fe0c0"][i % 3], 55 + i * 4, y + 1, 2, 2); }
     // The bed
     b("#6b4427", 74, 26, 4, 25); b("#855836", 74, 26, 1, 25); b("#6b4427", 30, 37, 3, 14); b("#6b4427", 32, 47, 44, 3); b("#f4f1ea", 33, 40, 41, 7); b("#d9d4c8", 33, 46, 41, 1);
     b("#c3cdd3", 63, 32, 11, 9); b("#ffffff", 64, 32, 10, 8);
@@ -248,10 +249,78 @@
   const mates = TEAM.mates.map((art, i) => ({ art, spot: SPOT + 17 * (i + 1), x: DOOR, out: 0, wait: i * 14, step: 0 }));
   let posed = false; // True once everyone is in place
 
-  // Hills behind, which move at half speed
-  const [hills, hg] = make(W, G);
-  [["#97abb3", 44, 30, 97, 23], ["#83999f", 62, 20, 71, 17], ["#6f888b", 80, 11, 43, 13]].forEach(([c, y, a, p, q]) => { hg.fillStyle = c; for (let x = 0; x < W; x++) { const t = Math.round(y - Math.abs(Math.sin(x / p)) * a - Math.sin(x / q) * a * .22); hg.fillRect(x, t, 1, G - t); } });
-  for (let i = 0; i < 32; i++) { hg.fillStyle = `rgba(196,208,211,${.1 + rnd() * .22})`; hg.fillRect(rnd() * W, 24 + rnd() * 60, 60 + rnd() * 160, 2 + rnd() * 5); }
+  // The land behind, which moves at half speed. Each of its three layers has a height and a colour for
+  // Vancouver's mountains, San Francisco's green hills and Toronto's flat lakeshore, and blends between them.
+  const ridge = (y, a, p, q, d = 0, k = .22) => Array.from({ length: W }, (_, x) => y - Math.abs(Math.sin(x / p + d)) * a - Math.sin(x / q) * a * k);
+  const LAND = [
+    [ridge(44, 30, 97, 23), ridge(58, 26, 83, 27, 1), ridge(86, 0, 1, 1)],
+    [ridge(62, 20, 71, 17), ridge(74, 20, 57, 19, 1), ridge(92, 0, 1, 1)],
+    [ridge(80, 11, 43, 13), ridge(90, 10, 39, 15, 1), ridge(100, 3, 9, 31, 0, 1)],
+  ];
+  const mist = Array.from({ length: 32 }, () => [rnd() * W, 24 + rnd() * 60, 60 + rnd() * 160, 2 + rnd() * 5, .1 + rnd() * .22]);
+  const ripples = Array.from({ length: 90 }, () => [rnd() * W, 88 + rnd() * 9, 8 + rnd() * 30]);
+  /* ---------- The weather ---------- */
+
+  // Vancouver, San Francisco, Toronto. The street fades from one to the next as he walks.
+  const TONES = {
+    sky: ["#a9bac0", "#9ccbe4", "#aebbc4"], band: ["#b7c6ca", "#c2e2ef", "#bcc8cf"], path: ["#8d979a", "#b3b1a8", "#dde5e9"], edge: ["#a3acae", "#cbc8bd", "#f7fafb"],
+    land0: ["#97abb3", "#a9c8bb", "#98abb7"], land1: ["#83999f", "#8db283", "#8fa3af"], land2: ["#6f888b", "#739a68", "#7c8f98"],
+    joint: ["#7d888b", "#9d9b92", "#c5d0d5"], kerb: ["#5d676b", "#8b8a83", "#a9b4ba"], road: ["#39444a", "#50585c", "#48545b"],
+  };
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  for (const key in TONES) TONES[key] = TONES[key].map(rgb);
+  const air = { van: 0, sf: 0, to: 0, tone: {} }; // How much of each city is in the air; always adds up to 1
+  const only = (n) => Math.max(0, n * 2 - 1); // For things that belong to one city: gone by halfway, so two never overlap
+  function feel(x, dt) { // x is the middle of the view
+    const part = (a, b) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+    const east = part(240, 470), west = part(540, 700), goal = { van: west, sf: 1 - east, to: east * (1 - west) }, was = air.van + "," + air.sf;
+    const pull = still || !air.tone.sky ? 1 : 1 - .955 ** dt; // The weather takes a moment to follow, however fast he goes
+    for (const city in goal) { const gap = goal[city] - air[city]; air[city] = Math.abs(gap) < .002 ? goal[city] : air[city] + gap * pull; }
+    if (was === air.van + "," + air.sf && air.tone.sky) return;
+    for (const key in TONES) air.tone[key] = `rgb(${[0, 1, 2].map((i) => Math.round(TONES[key][0][i] * air.van + TONES[key][1][i] * air.sf + TONES[key][2][i] * air.to))})`;
+    document.documentElement.style.setProperty("--sky", air.tone.sky); // The strip behind his name
+    document.querySelector("meta[name=theme-color]").content = air.tone.sky;
+  }
+  function drawSky(cam, w, t) {
+    const sun = only(air.sf), snow = only(air.to), wet = only(air.van), back = Math.round(cam / 2);
+    dot(air.tone.sky, 0, 0, w, H); dot(air.tone.band, 0, 22, w, 40);
+    if (air.sf > .02) { // The sun climbs in and out of view, with a few small clouds
+      const x = Math.round(w * .86), y0 = Math.round(14 - 32 * (1 - air.sf));
+      for (let y = -8; y <= 8; y++) { const n = Math.round(Math.sqrt(70 - y * y)); dot("#ffe58f", x - n, y0 + y, n * 2, 1); }
+      for (let y = -5; y <= 5; y++) { const n = Math.round(Math.sqrt(30 - y * y)); dot("#fff3c4", x - n, y0 + y, n * 2, 1); }
+    }
+    if (sun) {
+      v.globalAlpha = sun;
+      for (let i = 0; i < 4; i++) { const x = Math.round((i * 97 + (still ? 0 : t / 400)) % (w + 60)) - 40, y = 8 + (i * 13) % 26; dot("#f6fbfd", x, y, 26, 4); dot("#f6fbfd", x + 5, y - 3, 13, 3); dot("#dcecf3", x + 2, y + 4, 21, 1); }
+      v.globalAlpha = 1;
+    }
+    LAND.forEach(([van, sf, to], n) => {
+      const tone = air.tone["land" + n], high = (x) => Math.round(van[x + back] * air.van + sf[x + back] * air.sf + to[x + back] * air.to);
+      for (let x = 0, y = high(0), end = 1; x < w; end++) { // One block for each flat stretch
+        const next = end < w ? high(end) : -1;
+        if (next === y) continue;
+        dot(tone, x, y, end - x, G - y);
+        if (n === 2 && snow) dot(`rgba(230,237,240,${snow})`, x, y, end - x, 1);
+        x = end; y = next;
+      }
+      if (n === 1 && snow) { v.globalAlpha = snow; for (const [x, y, long] of ripples) if (x - back < w && x + long > back) dot("#a5b7c1", Math.round(x - back), Math.round(y), Math.round(long), 1); v.globalAlpha = 1; }
+    });
+    if (wet) for (const [x, y, long, h, a] of mist) if (x - back < w && x + long > back) dot(`rgba(196,208,211,${a * wet})`, Math.round(x - back), y, long, h);
+    if (sun) for (let i = 0; i < 10; i++) { // Fog rolling over the hills
+      const n = 60 + (i * 37) % 70, x = Math.round(((i * 71 + (still ? 0 : t / (70 + (i % 4) * 25))) % (w + 280)) - 140), y = 60 + (i * 19) % 40;
+      v.fillStyle = `rgba(248,252,253,${.5 * sun})`; v.fillRect(x, y, n, 5); v.fillRect(x + 8, y - 3, n * .6, 3); v.fillRect(x + n * .3, y + 5, n * .55, 3);
+    }
+  }
+  function drawGround(cam, w, t) { // Dry in the sun, snowy in Toronto, and wet with reflections in Vancouver
+    const c = air.tone;
+    dot(c.path, 0, G, w, 6); dot(c.edge, 0, G, w, 1); dot(c.kerb, 0, G + 6, w, 2); dot(c.road, 0, G + 8, w, H);
+    for (let x = -(cam % 24); x < w; x += 24) dot(c.joint, x, G + 1, 1, 5);
+    v.globalAlpha = .34 * air.van + .14 * air.to;
+    for (let i = 0; i < H - G - 8; i++) { const wave = still ? 0 : Math.round(Math.sin(t / 420 + i * .8) * (i / 14) * (1 - air.sf)); v.drawImage(world, Math.max(0, cam + wave), G - 3 - i * 3, w, 1, 0, G + 8 + i, w, 1); }
+    if (only(air.sf)) { v.globalAlpha = only(air.sf); for (let x = -(cam % 30); x < w; x += 30) dot("#e0bd52", x, G + 20, 16, 1); }
+    if (only(air.to)) { v.globalAlpha = only(air.to); for (let x = -(cam % 40) - 40; x < w; x += 40) { dot("#e6edf0", x, G + 8, 26, 1); dot("#e6edf0", x + 4, G + 9, 13, 1); } }
+    v.globalAlpha = 1;
+  }
 
   /* ---------- The stops ---------- */
 
@@ -294,12 +363,14 @@
   /* ---------- Walking ---------- */
 
   const view = document.getElementById("view"), v = view.getContext("2d"), box = view.parentElement;
-  let scale = 3;
+  const FINE = 3; // Canvas pixels to each street pixel, so the poster can have more detail
+  let scale = 3, across = 0;
   function fit() {
     box.style.height = "";
     scale = Math.max(2, Math.round(box.clientHeight / H));
-    view.width = Math.min(W, Math.ceil(box.clientWidth / scale)); view.height = H;
-    view.style.width = view.width * scale + "px"; view.style.height = box.style.height = H * scale + "px";
+    across = Math.min(W, Math.ceil(box.clientWidth / scale)); view.width = across * FINE; view.height = H * FINE;
+    v.scale(FINE, FINE); v.imageSmoothingEnabled = false;
+    view.style.width = across * scale + "px"; view.style.height = box.style.height = H * scale + "px";
   }
   addEventListener("resize", fit);
 
@@ -307,20 +378,28 @@
   const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0 };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
-  // The camera follows the sprite, then slides over to fit the whole section in once it stops
-  let cam = 0, slide = 0;
+  // The camera follows the sprite, then slides over to fit the whole section in once it stops.
+  // On the way somewhere it never backs up or overshoots, even when the sprite does to use the front door.
+  const atHome = (x) => x > HOME + 4 && x < HOME + ROOM - 4;
+  const closestTo = (x) => stops.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
+  let cam = 0, look = 0, slide = 0;
   function aim(dt) {
-    const w = view.width, follow = clamp(me.x - w / 2, 0, W - w);
-    let goal = follow;
-    if (!me.step) {
-      const [from, to] = near.view, spare = Math.min(6, (w - to + from) / 2);
-      if (spare >= 0) goal = clamp(goal, to + spare - w, from - spare);
-      goal = clamp(clamp(goal, me.x + 16 - w, me.x - 16), 0, W - w); // But never lose the sprite
+    const w = across, follow = clamp(me.x - w / 2, 0, W - w), trip = Math.abs(me.to - me.x) > 1 ? Math.sign(me.to - me.x) : 0;
+    const end = atHome(me.to) ? BED : me.to, [from, to] = closestTo(end).view, spare = Math.min(6, (w - to + from) / 2);
+    let rest = end - w / 2; // Where the camera will settle
+    if (spare >= 0) rest = clamp(rest, to + spare - w, from - spare);
+    rest = clamp(clamp(rest, end + 16 - w, end - 16), 0, W - w); // But never lose the sprite
+    const pull = still ? 1 : Math.min(1, .1 * dt);
+    if (me.dive) look = follow + slide;
+    else if (!trip) look += (rest - look) * pull;
+    else {
+      let next = follow + slide * (1 - pull);
+      if (!held.size) next = trip > 0 ? Math.min(next, rest) : Math.max(next, rest);
+      look = trip > 0 ? Math.max(next, look) : Math.min(next, look);
     }
-    if (!me.dive) slide += (goal - follow - slide) * (still ? 1 : Math.min(1, .1 * dt));
-    cam = Math.round(clamp(follow + slide, 0, W - w));
+    look = clamp(look, 0, W - w); slide = look - follow; cam = Math.round(look);
   }
-  const drops = Array.from({ length: 150 }, () => [Math.random() * 900, Math.random() * H, 3 + Math.random() * 3]);
+  const drops = Array.from({ length: 150 }, () => [Math.random() * 900, Math.random() * H, 3 + Math.random() * 3, Math.random()]);
   const KEYS = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
   const held = new Set();
 
@@ -370,6 +449,149 @@
     }
   }
 
+  /* ---------- The parking robot ---------- */
+
+  // It drives up and down the road, reads the plates, brakes at the crossing for him, then curves around
+  const CARS = [{ x: 1095, plate: "UBC 353", c: "#a9473f" }, { x: 1189, plate: "MAX 100", c: "#4f7d9c" }], CROSS = 1140;
+  const bot = { x: still ? CROSS - 46 : 1076, way: 1, dir: 1, v: 0, wait: 0, pass: false, brake: still, aside: 0, sees: false, reads: null };
+  function moveBot(dt) {
+    const gap = me.x - bot.x, ahead = gap * bot.dir, there = me.x > 1030 && me.x < 1250;
+    if (ahead < -20 || ahead > 64) bot.pass = false;
+    bot.sees = there && ahead > 0 && ahead < 64;
+    bot.reads = bot.sees ? null : CARS.find((car) => (car.x - bot.x) * bot.dir > 10 && (car.x - bot.x) * bot.dir < 44) || null;
+    if (still) return;
+    bot.brake = there && !bot.pass && ahead > -6 && ahead < 55;
+    bot.wait = bot.brake && !me.step ? bot.wait + dt : 0;
+    if (bot.wait > 170) bot.pass = true;
+    if (bot.x > 1212) bot.way = -1; else if (bot.x < 1068) bot.way = 1;
+    bot.v += ((bot.brake ? 0 : bot.way * .65) - bot.v) * Math.min(1, .06 * dt); // Eases off, stops and pulls away gently
+    bot.x += bot.v * dt;
+    if (Math.abs(bot.v) > .05) bot.dir = Math.sign(bot.v);
+    const near = clamp(1 - Math.abs(gap) / 46, 0, 1), curve = there && !bot.brake ? near * near * (3 - 2 * near) : 0;
+    bot.aside += (curve - bot.aside) * Math.min(1, .2 * dt);
+  }
+  function drawCrossing(cam) { // White stripes and red stop lines, as in the simulation, widening towards the viewer
+    if (CROSS - 45 - cam > across || CROSS + 45 - cam < 0) return;
+    for (let y = 0; y < 23; y++) {
+      const s = 1 + y / 60, line = (c, at, w) => dot(c, CROSS - cam + at * s, G + 9 + y, w * s, 1);
+      for (let i = 0; i < 6; i++) line("#e9eeea", -23.5 + i * 8.4, 5);
+      line("#d8382c", -33, 2.5); line("#d8382c", 30.5, 2.5);
+    }
+  }
+  const dot = (c, x, y, w, h) => { v.fillStyle = c; v.fillRect(x, y, w, h); };
+  const long = (text) => [...text].reduce((sum, ch) => sum + wide(ch) + 1, -1);
+  const say = (text, x, y, c) => { for (const ch of text) { [...GLYPH[ch]].forEach((b, n) => b === "1" && dot(c, x + n % wide(ch), y + Math.floor(n / wide(ch)), 1, 1)); x += wide(ch) + 1; } };
+  const FOUND = "#7dffb0";
+  function drawBot(cam) {
+    const third = (n) => Math.round(n * 3) / 3, x = third(bot.x) - cam, y = G + 17 + third(9 * bot.aside), p = (c, dx, dy, w, h) => dot(c, x + (bot.dir > 0 ? dx : -dx - w), y + dy, w, h);
+    const reach = bot.sees ? Math.max(0, Math.abs(me.x - bot.x) - 22) : 32;
+    for (let i = 0; i < reach; i++) p(bot.sees ? "rgba(125,255,176,.3)" : "rgba(123,224,255,.22)", 10 + i, Math.round(-20 - i * .4), 1, Math.round(2 + i * .55));
+    p("#e3c95a", -11, -10, 22, 6); p("#f4e08a", -11, -10, 22, 1); p("#c3a83f", -11, -5, 22, 2); p("#2a3237", -6, -8, 8, 2);
+    p("#1b1f22", -9, -5, 6, 5); p("#1b1f22", 3, -5, 6, 5); p("#7d888b", -7, -3, 2, 1); p("#7d888b", 5, -3, 2, 1);
+    p("#2a3237", 2, -18, 2, 8); p("#2a3237", -1, -23, 10, 6); p("#4a555b", -1, -23, 10, 1); p(bot.sees ? FOUND : "#7be0ff", 7, -21, 3, 3);
+    p("#fff1c4", 10, -9, 1, 2); p(bot.brake ? "#ff4b4b" : "#7c2f2a", -12, -9, 1, 3);
+  }
+  const SMALL = 2 / 3; // The robot's labels and screen use finer pixels than the street
+  function spot(x, y, w, h, label, top = y - 6) { // A detection box, with its label on top
+    const n = Math.min(4, w / 3), m = Math.min(4, h / 3);
+    for (const cx of [x, x + w - n]) for (const cy of [y, y + h - SMALL]) dot(FOUND, cx, cy, n, SMALL);
+    for (const cx of [x, x + w - SMALL]) for (const cy of [y, y + h - m]) dot(FOUND, cx, cy, SMALL, m);
+    const wide = long(label) + 4;
+    v.save(); v.translate(x + w / 2 - Math.round(wide / 2) * SMALL, top); v.scale(SMALL, SMALL);
+    dot(FOUND, 0, 0, wide, 7); say(label, 2, 1, "#0f1d24");
+    v.restore();
+  }
+  function drawSpots(cam) {
+    if (bot.sees) spot(Math.round(me.x - cam) - 13, G - 25, 26, 31, "PERSON");
+    else if (bot.reads) spot(Math.round(bot.reads.x - cam) - 6, G - 7, 12, 5, bot.reads.plate, G - 22);
+  }
+  const LAYERS = [4, 5, 3].map((n, i) => Array.from({ length: n }, (_, k) => [32 + i * 14, 15 + Math.round((k - (n - 1) / 2) * 5)]));
+  function drawScreen(cam, t) { // The camera picture, the neural network and its answer
+    const x = 2, y = 2, found = bot.sees || bot.reads, beat = found && !still ? Math.floor(t / 220) % 5 : -1;
+    if (1110 - cam > across || 1170 - cam < 0) return;
+    v.save(); v.translate(1140 - cam - 74 / 3, 43); v.scale(SMALL, SMALL);
+    dot("#2a3237", 0, 0, 74, 44); dot("#0f1d24", x, y, 70, 40);
+    dot("#6f888b", x + 3, y + 4, 22, 22); dot("#4a565b", x + 3, y + 20, 22, 6);
+    if (bot.sees) v.drawImage(REST, 1, 0, 22, 22, x + 3, y + 4, 22, 22);
+    else if (bot.reads) { dot(bot.reads.c, x + 6, y + 14, 16, 7); dot(bot.reads.c, x + 8, y + 9, 12, 5); dot("#9fb6bf", x + 9, y + 10, 10, 4); dot("#1b1f22", x + 6, y + 21, 4, 2); dot("#1b1f22", x + 18, y + 21, 4, 2); dot("#eef2ee", x + 10, y + 16, 8, 3); }
+    else dot("rgba(123,224,255,.6)", x + 3 + (still ? 10 : Math.floor(t / 60) % 22), y + 4, 1, 22);
+    v.lineWidth = .5;
+    for (const i of [0, 1]) {
+      v.strokeStyle = beat === i ? "rgba(125,255,176,.75)" : "rgba(123,224,255,.28)"; v.beginPath();
+      for (const a of LAYERS[i]) for (const b of LAYERS[i + 1]) { v.moveTo(x + a[0] + 1, y + a[1] + 1); v.lineTo(x + b[0] + 1, y + b[1] + 1); }
+      v.stroke();
+    }
+    LAYERS.forEach((layer, i) => layer.forEach((n, k) => dot(found && (i === 2 ? k === (bot.sees ? 0 : 1) : beat === i || beat === i + 1) ? FOUND : "#4f8aa0", x + n[0], y + n[1], 2, 2)));
+    const text = bot.sees ? "PERSON" : bot.reads ? bot.reads.plate : "LOOKING";
+    say(text, x + Math.round(35 - long(text) / 2), y + 31, found ? FOUND : "#7be0ff");
+    v.restore();
+  }
+
+  /* ---------- Hedwig ---------- */
+
+  // It drives to each Infinity Stone, picks it up with the arm on its mast, and brings it back to the glove
+  const GLOVE = { x: 1330, y: 90 }, DOCK = 1313, TOP = 85, REACH = 14;
+  const STONES = [["#b35cff", 4, 6, 3], ["#4a8dff", 7, 6, 0], ["#ff4b4b", 10, 6, 5], ["#ff9a3d", 13, 6, 1], ["#3fdc82", 1, 9, 4], ["#ffe14a", 8, 10, 2]]
+    .map(([c, x, y, place]) => ({ c, from: [1247 + place * 10, 91 + (place % 2) * 6], to: [GLOVE.x + x, GLOVE.y + y] }));
+  const GOLD = { y: "#ffe08a", G: "#e0a93a", g: "#a8741f", d: "#6b4a16" };
+  const [glove, gg] = make(17, 21);
+  [
+    "....yG.yG.yG.....", "....yG.yG.yG.yG..", "....yG.yG.yG.yG..", "....gg.gg.gg.yG..", "....yG.yG.yG.gg..", "...yyyyyyyyyyyyy.", "...GddGddGddGddg.",
+    "yG.GddGddGddGddg.", "yGyGGGGGGGGGGGGg.", "GddGGGGGGGGGGGGg.", "GddGGGGGdddGGGGg.", ".GGGGGGGdddGGGg..", "..gGGGGGdddGGGg..", "...gGGGGGGGGGg...",
+    "....ggggggggg....", "....yGGGGGGGg....", "....yGgGGGgGg....", "....yGGGGGGGg....", "...yGGgGGGgGGg...", "...yGGGGGGGGGg...", "...ggggggggggg...",
+  ].forEach((row, y) => [...row].forEach((ch, x) => { if (GOLD[ch]) { gg.fillStyle = GOLD[ch]; gg.fillRect(x, y, 1, 1); } }));
+  // n stones are in the glove. Each trip is six steps: drive out, lower, lift, drive back, lower, lift
+  const arm = { n: still ? 6 : 0, step: 0, t: 0, snap: 0, at: [DOCK, 0, TOP], was: [DOCK, 0, TOP] }; // at: where it stands, how far the arm reaches, how high the claw is
+  function moveArm(dt) {
+    if (still || Math.abs(me.x - 1360) > 125) return;
+    if (arm.n === 6 && arm.step === 0) { // All six are in: a moment of glory, a snap, and they are back where they started
+      arm.snap += dt;
+      if (arm.snap > 210) { arm.n = 0; arm.snap = 0; }
+      return;
+    }
+    const stone = STONES[arm.step === 5 ? arm.n - 1 : arm.n], out = stone.from[0] + REACH, over = stone.to[0] - DOCK;
+    const goal = [[out, -REACH, TOP], [out, -REACH, stone.from[1]], [out, -REACH, TOP], [DOCK, over, TOP], [DOCK, over, stone.to[1]], [DOCK, over, TOP]][arm.step];
+    const time = arm.step % 3 ? 24 : 34 + Math.abs(goal[0] - arm.was[0]) * 1.1;
+    arm.t = Math.min(1, arm.t + dt / time);
+    const k = arm.t * arm.t * (3 - 2 * arm.t);
+    arm.at = goal.map((g, i) => arm.was[i] + (g - arm.was[i]) * k);
+    if (arm.t < 1) return;
+    if (arm.step === 4) arm.n++;
+    arm.step = (arm.step + 1) % 6; arm.t = 0; arm.was = goal;
+  }
+  function drawHedwig(cam) {
+    if (1234 - cam > across || 1374 - cam < 0) return;
+    const X = -cam, glory = arm.n === 6 && arm.step === 0 && !still ? arm.snap : 0, held = arm.step > 1 && arm.step < 5;
+    const gem = (c, x, y, n) => { dot(c, x, y, n, n); dot("#ffffff", x, y, 1, 1); };
+    STONES.forEach((s, i) => { // Each stone waits on its own stand
+      dot("#8a94a0", s.from[0] + 1 + X, s.from[1] + 3, 1, 108 - s.from[1]); dot("#b4bdc6", s.from[0] + X, s.from[1] + 3, 3, 1); dot("#6d767f", s.from[0] - 1 + X, 110, 5, 1);
+      if (i > arm.n || (i === arm.n && !held)) gem(s.c, s.from[0] + X, s.from[1], 3);
+    });
+    if (glory) { // Light from the glove, brightest just before the snap
+      v.globalAlpha = .5 * Math.min(1, glory / 60);
+      v.fillStyle = "rgba(255,225,140,.3)"; for (const r of [11, 14, 17, 20]) for (let y = -r; y <= Math.min(r, 14); y++) { const w = Math.round(Math.sqrt(r * r - y * y)); v.fillRect(GLOVE.x + X + 8 - w, GLOVE.y + 9 + y, w * 2 + 1, 1); }
+      v.globalAlpha = 1;
+    }
+    v.drawImage(glove, GLOVE.x + X, GLOVE.y);
+    STONES.forEach((s, i) => { if (i < arm.n) gem(s.c, s.to[0] + X, s.to[1], i === 5 ? 3 : 2); });
+    // The mast: a screw between two copper rods, with a plate on top
+    const third = (n) => Math.round(n * 3) / 3, m = third(arm.at[0]) + X, hy = third(arm.at[2]);
+    dot("#b0673c", m - 3, 80, 1, 23); dot("#b0673c", m + 3, 80, 1, 23); for (let y = 80; y < 103; y++) dot(y % 2 ? "#aab4b8" : "#7f8a8f", m, y, 1, 1); dot("#dfe5e8", m - 4, 79, 9, 1);
+    // The arm and its clear claw, on the carriage
+    const a = hy - 4, end = m + third(arm.at[1]) + 1, left = Math.min(m, end), span = Math.abs(end - m) + 1;
+    dot("#d8e6ea", left, a, span, 1); dot("#d24a3f", left, a + 1, span, 1);
+    dot("#2a3237", m - 4, a - 1, 9, 4); dot("#c9d6d8", m - 3, a - 1, 7, 1); dot("#e0b04c", m + 1, a + 1, 2, 1);
+    dot("#2a3237", end - 1, a, 3, 2); dot("#d8f0f6", end - 2, a + 2, 1, 4); dot("#d8f0f6", end + 2, a + 2, 1, 4);
+    if (held) gem(STONES[arm.n].c, end - 1, hy, 3);
+    // The wooden body, with its name burned into the side
+    dot("#5fae5f", m - 7, 102, 2, 1); dot("#4a8dff", m + 5, 102, 2, 1);
+    dot("#a77f55", m - 11, 103, 23, 8); dot("#c3986a", m - 11, 103, 23, 1); dot("#d24a3f", m - 12, 102, 4, 1); dot("#d24a3f", m + 9, 102, 4, 1);
+    v.save(); v.translate(m - 8, 105); v.scale(SMALL, SMALL); say("HEDWIG", 0, 0, "#5c3f24"); v.restore();
+    for (let i = 0; i < 6; i++) dot("#4d3823", m - 10 + i * 4, 109.3, 2, SMALL);
+    const turn = Math.floor(arm.at[0] / 2) % 2; // Wheels
+    for (const w of [m - 8, m + 4]) { dot("#1b1f22", w, 110, 5, 4); dot("#7d888b", w + 1 + turn * 2, 111 + turn, 1, 1); }
+    if (glory > 170) { v.globalAlpha = Math.max(0, 1 - Math.abs(glory - 195) / 25) * .75; dot("#fff6dc", 1244 + X, 69, 108, 47); v.globalAlpha = 1; } // Snap
+  }
   function dive() {
     if (me.dive) return;
     me.dive = 1;
@@ -383,7 +605,6 @@
     }
     const push = [...held].reduce((sum, key) => sum + KEYS[key], 0);
     if (push) me.to = me.x + push * 6;
-    const atHome = (x) => x > HOME + 4 && x < HOME + ROOM - 4;
     let goal = me.to;
     if (me.inside) { // In and out by the front door only
       const leaving = push || !atHome(me.to);
@@ -410,10 +631,10 @@
       if (Math.abs(me.x - SPOT) > 1) me.to = SPOT;
       else me.here += dt;
     } else me.here = 0;
-    moveTeam(dt);
+    moveTeam(dt); moveBot(dt); moveArm(dt);
     me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7;
     if (me.x > EDGE) dive();
-    const closest = stops.reduce((a, b) => Math.abs(b.x - me.x) < Math.abs(a.x - me.x) ? b : a);
+    const closest = closestTo(me.x);
     if (closest !== near && (push || Math.abs(me.to - me.x) < 60)) show(closest);
     return true;
   }
@@ -423,24 +644,21 @@
     const dt = Math.min(3, (t - last) / 16.7 || 1); last = t;
     if (!move(dt)) return;
     aim(dt);
-    const w = view.width;
-    v.fillStyle = "#a9bac0"; v.fillRect(0, 0, w, H); v.fillStyle = "#b7c6ca"; v.fillRect(0, 22, w, 40);
-    v.drawImage(hills, -Math.round(cam / 2), 0); v.drawImage(world, -cam, 0);
+    const w = across;
+    feel(cam + w / 2, dt);
+    drawSky(cam, w, t);
+    v.drawImage(world, -cam, 0);
+    drawScreen(cam, t); drawHedwig(cam);
     if (me.door && me.room < 1) { // The open door, hinged on the left
       const x = HOME + 5 - cam, leaf = Math.max(4, Math.round(24 * (1 - me.door)));
       v.fillStyle = "#d9c3a0"; v.fillRect(x, 78, 24, 38); v.fillStyle = "#ffe6b0"; v.fillRect(x, 78, 24, 3); v.fillStyle = "#b58a5e"; v.fillRect(x, 110, 24, 6);
       v.fillStyle = "#a03e33"; v.fillRect(x, 78, leaf, 38); v.fillStyle = "#7f2e25"; v.fillRect(x + leaf - 1, 78, 1, 38);
       if (leaf > 9) { v.fillStyle = "#ffdf9a"; v.fillRect(x + 3, 81, leaf - 6, 12); v.fillStyle = "#f0c75e"; v.fillRect(x + leaf - 4, 96, 2, 2); }
     }
-    if (me.room) { v.globalAlpha = me.room; v.drawImage(room, HOME - cam, 62); v.globalAlpha = 1; }
+    if (me.room) { v.globalAlpha = me.room; v.drawImage(room, HOME - cam, 62); if (poster.complete && poster.naturalWidth) v.drawImage(poster, HOME + 4 - cam, 66, 17, 23); v.globalAlpha = 1; }
 
-    // Pavement and wet road, with the street reflected in it
-    v.fillStyle = "#8d979a"; v.fillRect(0, G, w, 6); v.fillStyle = "#a3acae"; v.fillRect(0, G, w, 1);
-    v.fillStyle = "#5d676b"; v.fillRect(0, G + 6, w, 2); v.fillStyle = "#39444a"; v.fillRect(0, G + 8, w, H);
-    v.fillStyle = "#7d888b"; for (let x = -(cam % 24); x < w; x += 24) v.fillRect(x, G + 1, 1, 5);
-    v.globalAlpha = .34;
-    for (let i = 0; i < H - G - 8; i++) { const wave = still ? 0 : Math.round(Math.sin(t / 420 + i * .8) * (i / 14)); v.drawImage(world, Math.max(0, cam + wave), G - 3 - i * 3, w, 1, 0, G + 8 + i, w, 1); }
-    v.globalAlpha = 1;
+    drawGround(cam, w, t);
+    drawCrossing(cam);
 
     // The water and the pier
     const sea = PIER - cam;
@@ -455,15 +673,24 @@
     if (me.dive) { v.beginPath(); v.rect(0, 0, w, G + 16); v.clip(); }
     drawTeam(cam, t);
     drawMe(cam, t);
+    drawBot(cam);
     v.restore();
+    if (!me.dive) drawSpots(cam);
 
-    v.fillStyle = "rgba(232,240,242,.5)";
+    const snow = air.to > air.van, fall = only(snow ? air.to : air.van); // It clears up before it turns from rain to snow
     for (const d of drops) {
-      if (!still) { d[1] += d[2] * dt; d[0] -= .5 * dt; if (d[1] > H) { d[1] = -6; d[0] = Math.random() * (w + 40); } }
+      const size = d[3] * 97 % 1 > .7 ? 2 : 1;
+      if (!still) {
+        d[1] += (snow ? d[2] * .11 : d[2]) * dt; d[0] += (snow ? Math.sin(t / 900 + d[3] * 40) * .2 - .1 : -.5) * dt;
+        if (d[1] > H) { d[1] = -6; d[0] = Math.random() * (w + 40); }
+      }
+      if (d[3] >= fall * 1.4) continue; // Thins out drop by drop
       const x = d[0] + cam - HOME;
       if (me.room > .5 && x > 0 && x < ROOM && d[1] > 58 && d[1] < G) continue; // It is dry indoors
+      if (x > 1244 - HOME && x < 1352 - HOME && d[1] > 62 && d[1] < G) continue; // In the workshop
       if (me.here && x > 900 - HOME && x < 984 - HOME && d[1] > 80 && d[1] < G + 6) continue; // And under the awning
-      v.fillRect(Math.round(d[0]), Math.round(d[1]), 1, 4);
+      if (snow) dot(`rgba(255,255,255,${.92 * fall})`, Math.round(d[0] * 3) / 3, Math.round(d[1] * 3) / 3, size, size);
+      else dot(`rgba(232,240,242,${.5 * fall})`, Math.round(d[0]), Math.round(d[1]), 1, 4);
     }
     requestAnimationFrame(frame);
   }
