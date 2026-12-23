@@ -51,13 +51,20 @@
     });
   };
 
-  // A sign gantry at the start of each part of the street
-  const gate = (text, x) => {
-    const w = [...text].reduce((sum, ch) => sum + (wide(ch) + 1) * 2, 8);
-    for (const p of [x + 3, x + w - 6]) { r("#59656b", p, 15, 3, G - 15); r("#7d898e", p, 15, 1, G - 15); r("#454f54", p - 1, G - 4, 5, 4); }
-    r("#eef2ee", x, 19, w, 18); r("#24654a", x + 1, 20, w - 2, 16); write(text, x + 5, 23, "#ffffff", 2);
+  // Each part of the street starts with a small green Vancouver street sign. Its letters are seven pixels tall.
+  const TALL = {
+    F: "1111100010001110100010001000", U: "1001100110011001100110010110", L: "1000100010001000100010001111", T: "11111001000010000100001000010000100",
+    I: "1111111", M: "10001110111010110101100011000110001", E: "1111100010001110100010001111", N: "1001110111011011101110011001", R: "1110100110011110101010011001",
+    S: "0111100010000110000100011110", H: "1001100110011111100110011001", P: "1110100110011110100010001000", C: "0110100110001000100010010110", O: "0110100110011001100110010110", " ": "00000000000000",
   };
-  gate("FULL TIME", 4); gate("INTERNSHIPS", 322); gate("SCHOOL", 826);
+  const gate = (name, x) => {
+    const top = G - 62, w = [...name].reduce((sum, ch) => sum + TALL[ch].length / 7 + 1, 5);
+    r("#2a3237", x, top - 3, 3, G - top + 3); r("#59656b", x, top - 3, 1, G - top + 3); r("#1c2226", x - 1, G - 3, 5, 3);
+    r("#eef2ee", x + 3, top, w, 13); r("#0b7a4b", x + 4, top + 1, w - 2, 11);
+    let at = x + 6;
+    for (const ch of name) { const n = TALL[ch].length / 7; [...TALL[ch]].forEach((b, i) => b === "1" && r("#ffffff", at + i % n, top + 3 + Math.floor(i / n), 1, 1)); at += n + 1; }
+  };
+  gate("FULL TIME", 4); gate("INTERNSHIPS", 390); gate("SCHOOL", 826);
 
   g.translate(50, 0);
 
@@ -351,7 +358,7 @@
   });
   const hint = document.createElement("p");
   hint.className = "soft";
-  hint.textContent = matchMedia("(max-width: 640px), (pointer: coarse)").matches ? "Tap the street to walk." : "Use the arrow keys, or click the street, to walk.";
+  hint.textContent = matchMedia("(max-width: 640px), (pointer: coarse)").matches ? "Tap the street to walk, or hold to steer." : "Use the arrow keys, or click the street, to walk.";
   nav.append(hint);
 
   let near = null;
@@ -391,10 +398,10 @@
     rest = clamp(clamp(rest, end + 16 - w, end - 16), 0, W - w); // But never lose the sprite
     const pull = still ? 1 : Math.min(1, .1 * dt);
     if (me.dive) look = follow + slide;
-    else if (!trip) look += (rest - look) * pull;
+    else if (!trip) look = finger === null ? look + (rest - look) * pull : follow + slide * (1 - pull / 2); // Centre him while a finger leads, so there is always street ahead
     else {
       let next = follow + slide * (1 - pull);
-      if (!held.size) next = trip > 0 ? Math.min(next, rest) : Math.max(next, rest);
+      if (!held.size && finger === null) next = trip > 0 ? Math.min(next, rest) : Math.max(next, rest);
       look = trip > 0 ? Math.max(next, look) : Math.min(next, look);
     }
     look = clamp(look, 0, W - w); slide = look - follow; cam = Math.round(look);
@@ -402,6 +409,7 @@
   const drops = Array.from({ length: 150 }, () => [Math.random() * 900, Math.random() * H, 3 + Math.random() * 3, Math.random()]);
   const KEYS = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
   const held = new Set();
+  let finger = null, led = 0, walked = false; // Where a finger is held on the street, which way it was leading him, and whether it has
 
   function drawMe(cam, t) {
     v.save();
@@ -603,7 +611,10 @@
       me.dive += dt; me.x += .7 * dt; me.y = -2.1 * me.dive + .11 * me.dive ** 2;
       return me.y < 60;
     }
-    const push = [...held].reduce((sum, key) => sum + KEYS[key], 0);
+    const ahead = finger === null ? 0 : cam + finger - me.x, lead = Math.abs(ahead) > 10 ? Math.sign(ahead) : 0;
+    if (led && finger !== null && !lead) me.to = me.x; // He has reached the finger
+    if ((led = lead)) walked = true;
+    const push = lead || [...held].reduce((sum, key) => sum + KEYS[key], 0);
     if (push) me.to = me.x + push * 6;
     let goal = me.to;
     if (me.inside) { // In and out by the front door only
@@ -613,7 +624,7 @@
       if (leaving && Math.abs(me.x - STEP) <= 1) me.inside = false;
     } else if (me.room) goal = me.x; // Wait on the step while the front of the house comes back
     const gap = goal - me.x;
-    const speed = still ? 12 : push ? 1.7 : Math.max(2.4, Math.abs(gap) / 45); // Faster when it is a long way
+    const speed = still ? 12 : lead ? clamp(Math.abs(ahead) / across * 6.4, 1.2, 3.2) : push ? 1.7 : Math.max(2.4, Math.abs(gap) / 45); // Faster when it is a long way
     if (Math.abs(gap) > 1) { me.dir = Math.sign(gap); me.x += me.dir * Math.min(Math.abs(gap), speed * dt); me.step += dt; } else me.step = 0;
     me.x = Math.max(14, me.x);
     const resting = !push && !me.step && Math.abs(me.to - me.x) <= 1, ease = (n, up, by) => clamp(n + (up ? by : -by) * (still ? 99 : dt), 0, 1);
@@ -695,9 +706,34 @@
     requestAnimationFrame(frame);
   }
 
+  // Hold or drag a finger on the street and he follows it, faster the further away it is. A quick tap is still a click.
+  let touch = null, steered = false;
+  const follow = () => { finger = (touch.x - view.getBoundingClientRect().left) / scale; };
+  view.addEventListener("pointerdown", (e) => {
+    steered = walked = false;
+    if (e.pointerType === "mouse" || !e.isPrimary) return;
+    touch = { id: e.pointerId, from: e.clientX, x: e.clientX, at: performance.now(), moved: false, wait: setTimeout(follow, 180) };
+  });
+  view.addEventListener("pointermove", (e) => {
+    if (touch?.id !== e.pointerId) return;
+    touch.x = e.clientX;
+    touch.moved ||= Math.abs(touch.x - touch.from) > 8;
+    if (touch.moved || finger !== null) follow();
+  });
+  const letGo = (e) => {
+    if (touch?.id !== e.pointerId) return;
+    clearTimeout(touch.wait);
+    steered = walked && (touch.moved || performance.now() - touch.at > 350);
+    touch = finger = null;
+  };
+  addEventListener("pointerup", letGo);
+  addEventListener("pointercancel", letGo); // The page is scrolling instead
+  view.addEventListener("contextmenu", (e) => { if (touch) e.preventDefault(); });
+
   view.addEventListener("click", (e) => {
     const x = cam + e.offsetX / scale, y = e.offsetY / scale;
     const onMe = Math.abs(x - me.x) < 14 && y > G - 27 + me.y && y < G + 8;
+    if (steered) return;
     if (onMe) dive(); // Into the nearest puddle, and the game
     else me.to = x;
   });
