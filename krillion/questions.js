@@ -61,6 +61,7 @@ window.MAXILLION_GAME = {
     {
       prompt: "Name a figure or plush I own",
       note: "The more exact you are, the deeper you can sink.",
+      moments: [{ word: "Snorbatman", line: "My prized possession" }],
       ignore: ["a", "an", "the", "my", "your", "his", "of", "from", "by", "in", "as", "with", "and", "plush", "plushie", "plushies", "plushy", "figure", "figures", "figurine", "toy", "doll", "stuffed", "animal", "stuffie", "stuffy", "shaped", "dressed", "costume", "variant", "disguised", "series", "secret", "wearing", "holding", "doing", "funko", "pop"],
       // Smiski names are the official ones from smiski.com; secrets go by their collector names.
       answers: {
@@ -129,6 +130,7 @@ window.MAXILLION_GAME = {
     {
       prompt: "Name a city I've travelled to since January 2023",
       note: "Cities I only passed through don't count.",
+      moments: [{ word: "Manila", line: "A night to forget" }],
       not: ["Sienna"], // otherwise it passes as a typo of Vienna
       answers: {
         plankton: ["Tokyo", "Seoul", "New York City|new york|nyc|ny", "Seattle", "Whistler", "Santorini"],

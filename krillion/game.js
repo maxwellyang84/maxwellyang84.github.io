@@ -372,14 +372,30 @@
     }
   }
 
-  function boardRows(rows) {
+  // A long leaderboard folds down to the top few and the player's own row.
+  const TOP = 5, LONG = 8;
+  let unfolded = false;
+
+  function drawBoard(slot, rows) {
+    const mine = first ?? dive, me = (r) => mine?.saved && BOARD.same(r.name, mine.name);
+    const long = rows.length > LONG;
     let rank = 0;
-    return rows.map((r, i) => {
+    const lines = rows.map((r, i) => {
       if (!i || r.score !== rows[i - 1].score) rank = i + 1;
-      const mine = first ?? dive, me = mine?.saved && BOARD.same(r.name, mine.name);
-      return `<li class="${me ? "me" : ""}"><b>${rank}</b><span>${esc(r.name)}</span>
+      if (long && !unfolded && i >= TOP && !me(r)) return "";
+      return `<li class="${me(r) ? "me" : ""}${long && !unfolded && i > TOP ? " gap" : ""}"><b>${rank}</b><span>${esc(r.name)}</span>
         <em>${esc(r.score)}</em><i class="dive">${emojis(r.dive)}</i></li>`;
-    }).join("");
+    });
+    slot.innerHTML = `<ol class="board">${lines.join("")}</ol>${long
+      ? `<button type="button" class="link fold" aria-expanded="${unfolded}">${unfolded ? "Show less ▲" : `Show all ${rows.length} ▼`}</button>` : ""}`;
+    if (!long) return;
+    slot.querySelector(".fold").onclick = () => {
+      unfolded = !unfolded;
+      drawBoard(slot, rows);
+      slot.querySelector(".fold").focus({ preventScroll: true });
+      // Folding from far down the list shouldn't leave the player below it.
+      if (!unfolded && slot.getBoundingClientRect().top < 0) slot.previousElementSibling.scrollIntoView({ block: "start" });
+    };
   }
 
   async function fillBoard() {
@@ -388,9 +404,8 @@
     try {
       const rows = await BOARD.list(GAME.edition);
       if (!slot.isConnected) return;
-      slot.innerHTML = rows.length
-        ? `<ol class="board">${boardRows(rows)}</ol>`
-        : `<p class="note">Nobody has dived yet. The top spot is free.</p>`;
+      if (rows.length) drawBoard(slot, rows);
+      else slot.innerHTML = `<p class="note">Nobody has dived yet. The top spot is free.</p>`;
     } catch {
       if (!slot.isConnected) return;
       slot.innerHTML = `<p class="note">The scores didn't load.</p><button type="button" class="link">Try again</button>`;
