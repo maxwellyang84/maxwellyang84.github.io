@@ -11,8 +11,8 @@ window.MAXILLION_SCENE = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let W, H, S, vw, vh, dpr;
-  const state = { mode: "start", sunk: 0, tier: null, tierAt: 0, party: null, partyOn: false, partyAt: 0 };
-  const cam = { ready: false, surface: 0, diver: 0, sunk: 0, party: 0 };
+  const state = { mode: "start", sunk: 0, tier: null, tierAt: 0, party: null, partyOn: false, partyAt: 0, room: Infinity };
+  const cam = { ready: false, surface: 0, diver: 0, sunk: 0, party: 0, bob: 3 };
   let bubbles = [];
   let last = 0;
 
@@ -62,8 +62,12 @@ window.MAXILLION_SCENE = (() => {
   const step = () => H * 0.85;
   const targets = () => {
     const line = H * (vw < 760 ? 0.45 : 0.5);
-    if (state.mode === "start") return { surface: line, diver: line - 52 };
-    return { surface: H * 0.17, diver: Math.max(H * 0.23, 34) };
+    if (state.mode === "start") return { surface: line, diver: line - 52, bob: 3 };
+    const surface = H * 0.17, usual = Math.max(H * 0.23, 34);
+    if (state.mode !== "prompt") return { surface, diver: usual, bob: 3 };
+    // Float up, sea and all, to stay between the progress dots and the question when a keyboard opens.
+    const room = state.room / S, diver = Math.max(52 / S, Math.min(usual, room - 34));
+    return { surface: surface + diver - usual, diver, bob: Math.max(0, Math.min(3, room - diver - 30)) };
   };
   const put = (art, x, y, flip) => {
     x = Math.round(x); y = Math.round(y);
@@ -351,7 +355,7 @@ window.MAXILLION_SCENE = (() => {
     // Maxwell.
     const swimming = state.mode !== "start";
     let dx = Math.round(mid - 12 + (swimming ? Math.sin(t / 1.7) * 3 : 0));
-    let dy = Math.round(cam.diver + (swimming ? Math.sin(t * 1.3) * 3 : Math.round(Math.sin(t * 1.3) * 1.5)));
+    let dy = Math.round(cam.diver + (swimming ? Math.sin(t * 1.3) * cam.bob : Math.round(Math.sin(t * 1.3) * 1.5)));
     const age = calm.matches ? 9 : t - state.partyAt, peak = Math.round(cam.diver + 29), party = cam.party > 0.01 ? SHOWS[state.party] : null;
     party?.behind(t, age, Math.round(mid), peak);
     if (party?.stand) { // Eases him into place, and back to swimming afterwards
@@ -384,7 +388,7 @@ window.MAXILLION_SCENE = (() => {
     m.clearRect(0, 0, vw, vh);
     if (state.mode === "start") return;
     // 0 m sits level with the diver when the dive begins.
-    const eye = (targets().diver + 14) * S;
+    const eye = (cam.diver + 14) * S;
     const y0 = eye + (surf - cam.surface) * S;
     const metre = (step() * S) / 1000;
     const right = vw - 14;
@@ -422,7 +426,7 @@ window.MAXILLION_SCENE = (() => {
     if (!cam.ready || calm.matches) Object.assign(cam, to, { sunk: state.sunk, ready: true, rush: 0 });
     else {
       const ease = 1 - Math.exp(-dt * 2.4), before = cam.sunk;
-      for (const k of ["surface", "diver"]) cam[k] += (to[k] - cam[k]) * ease;
+      for (const k of ["surface", "diver", "bob"]) cam[k] += (to[k] - cam[k]) * ease;
       cam.sunk += (state.sunk - cam.sunk) * ease;
       cam.rush = Math.abs(cam.sunk - before);
     }
@@ -442,6 +446,7 @@ window.MAXILLION_SCENE = (() => {
 
   return {
     mode(name) { state.mode = name; },
+    room(px) { state.room = px; }, // How far down the page he may go before the question covers him
     sink(sunk, animate) { state.sunk = sunk; if (!animate) cam.ready = false; },
     tier(name) { state.tier = ART.tiers[name] ? name : null; state.tierAt = performance.now() / 1000; },
     party(name) { state.partyOn = !!name; if (name) { Object.assign(state, { party: name, partyAt: performance.now() / 1000 }); cam.party = 0; } },

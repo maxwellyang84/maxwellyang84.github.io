@@ -272,7 +272,9 @@
       guess.select();
     };
     let lastSecond = 6;
+    const panel = tag.querySelector(".panel");
     const tick = () => {
+      SCENE.room(panel.getBoundingClientRect().top); // It moves with the keyboard and with corrections
       const left = Math.max(0, dive.deadline - Date.now());
       const second = Math.ceil(left / 1000);
       $("left").style.width = (left / (GAME.seconds * 10)) + "%";
