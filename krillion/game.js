@@ -516,7 +516,7 @@
       const typed = whole(search.value);
       const rows = all.filter((a) => (!only || a.tier === only) && a.find.includes(typed));
       slot.querySelector(".found").innerHTML = rows.map((a) => {
-        const mine = a.tier === yours.tier && a.name === yours.answer;
+        const mine = yours.tier !== "nothing" && a.name === yours.answer;
         return `<li class="${a.tier}${mine ? " me" : ""}"><i class="emoji">${TIERS[a.tier].emoji}</i>
           <span>${esc(a.name)}${mine ? " <small>your answer</small>" : ""}</span><em>${TIERS[a.tier].points}</em></li>`;
       }).join("") || `<li class="none">Not on the list.</li>`;
