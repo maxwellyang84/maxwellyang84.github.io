@@ -1,5 +1,7 @@
 /* The street on the homepage, with San Francisco, Toronto and Vancouver weather along it. It is drawn once, small, in code; then a slice of it
-   is copied to the page each frame and scaled up. Walking right goes back in time. */
+   is copied to the page each frame and scaled up. Walking right goes back in time.
+   It follows the clock and the calendar: lamps and windows light up after dark, and the trees, his clothes and the
+   decorations change with the seasons. Add ?now=2027-07-01T21:30 to the address to see another time. */
 {
   const W = 2000;     // length of the street
   const H = 150;      // height of the view
@@ -11,6 +13,22 @@
   const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
   let seed = 11; // Fixed, so the same windows are lit on every visit.
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  /* ---------- The clock and the calendar ---------- */
+
+  const { now, season, LIGHTS } = MAXILLION_SPRITES;
+  const cold = season === "holidays" || season === "winter";
+  let night = 0, dusk = 0; // How dark it is, and how much the sky glows around sunrise and sunset
+  function tellTime() { // Sunrise and sunset follow Vancouver through the year, on the visitor's own clock
+    const d = now(), hour = d.getHours() + d.getMinutes() / 60, long = Math.cos((d.getMonth() + d.getDate() / 31 - 5.7) / 6 * Math.PI);
+    const light = Math.min(hour - (6.6 - 1.5 * long), 18.8 + 2.55 * long - hour); // Hours since sunrise or until sunset
+    night = Math.max(0, Math.min(1, .5 - light / 1.2)); dusk = 1 - Math.abs(night - .5) * 2;
+    document.documentElement.classList.toggle("night", night > .45);
+  }
+  tellTime(); setInterval(tellTime, 30000);
+  // What is left of each colour, out of 1, in the middle of the night
+  const DARK = { sky: [.19, .24, .4], street: [.36, .41, .6], ground: [.3, .35, .52] };
+  const dim = (part) => DARK[part].map((n) => 1 + (n - 1) * night);
 
   /* ---------- Drawing the street ---------- */
 
@@ -24,7 +42,28 @@
     r("#3a2f2c", x - 1, G - 6, 3, 6);
     for (let i = 0; i < h; i++) { const w = 1 + Math.floor((i % 9) * .55 + i * .17); r("#2f5146", x - w, G - 5 - h + i, w * 2 + 1, 1); r("#3f6a59", x - w, G - 5 - h + i, w, 1); }
   };
+  const lamps = [], shine = []; // Where the lamps are, and signs that light up at night
+  const across0 = () => g.getTransform().e;
+  // A tree that changes with the seasons: blossom, green, orange, then bare
+  const CROWN = { spring: ["#f3a9c4", "#fbcfde", "#d9809f"], summer: ["#5d8f52", "#7fae66", "#43703f"], autumn: ["#d9822b", "#efab4a", "#b2521f"] }[season];
+  const leafy = (x, h) => {
+    const top = G - h, R = Math.round(h * .27);
+    r("#5a4336", x - 1, top + R, 3, h - R); r("#74584a", x - 1, top + R, 1, h - R); r("#5a4336", x - 2, G - 2, 5, 2);
+    if (!CROWN) { // Bare branches
+      for (const [side, from, n] of [[-1, 0, 11], [1, 3, 12], [-1, 9, 9], [1, 13, 8], [-1, 17, 6]]) for (let i = 0; i < n; i++) { r("#5a4336", x + side * (i + 1), top + R + from + 4 - i, 1, 2); if (i > 4 && i % 3 === 0) r("#5a4336", x + side * (i + 1), top + R + from - i, 1, 4); }
+      r("#5a4336", x, top + 3, 1, R); return;
+    }
+    for (const [dx, dy, size] of [[0, 1, 1], [-.75, 1.25, .72], [.8, 1.2, .74], [-.3, 1.75, .7], [.4, 1.8, .66]]) {
+      const n = Math.round(R * size), cx = x + Math.round(dx * R), cy = top + Math.round(dy * R);
+      for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+        if (i * i + j * j > n * n - 2) continue;
+        const speck = ((cx + i) * 7 + (cy + j) * 13 + i * j) % 11;
+        r(CROWN[i + j < -n * .5 || speck === 3 ? 1 : i + j > n * .7 || speck === 7 ? 2 : 0], cx + i, cy + j, 1, 1);
+      }
+    }
+  };
   const lamp = (x) => {
+    lamps.push(across0() + x);
     r("#2a3237", x, G - 46, 2, 46); r("#2a3237", x, G - 47, 12, 2); r("#fff1c4", x + 8, G - 45, 5, 2);
     for (let i = 0; i < 43; i++) { g.fillStyle = `rgba(255,226,150,${.2 - i * .0042})`; g.fillRect(x + 8 - i * .3, G - 43 + i, 5 + i * .6, 1); }
   };
@@ -32,7 +71,7 @@
 
   // A real logo, on a small signboard if it has a board colour. Its soft edges are what keep it readable at this size.
   const sign = (src, x, y, w, h, board, edge) => {
-    if (board) { r(edge, x, y, w + 8, h + 5); r(board, x, y, w + 8, h + 4); }
+    if (board) { shine.push([across0() + x, y, w + 8, h + 4]); r(edge, x, y, w + 8, h + 5); r(board, x, y, w + 8, h + 4); }
     const on = g, at = g.getTransform(), img = new Image();
     img.onload = () => {
       const [c, cg] = make(w, h);
@@ -40,7 +79,7 @@
       const px = cg.getImageData(0, 0, w, h);
       for (let i = 3; i < px.data.length; i += 4) px.data[i] = board ? (px.data[i] - 75) * 1.9 : (px.data[i] - 30) * 1.7; // Firmer edges, still a little soft
       cg.putImageData(px, 0, 0);
-      on.save(); on.setTransform(at); on.drawImage(c, x + 4, y + 2); on.restore();
+      on.save(); on.setTransform(at); on.drawImage(c, x + 4, y + 2); on.restore(); darken();
     };
     img.src = src;
   };
@@ -61,7 +100,7 @@
   const gate = (name, x) => {
     const top = G - 62, w = [...name].reduce((sum, ch) => sum + TALL[ch].length / 7 + 1, 5);
     r("#2a3237", x, top - 3, 3, G - top + 3); r("#59656b", x, top - 3, 1, G - top + 3); r("#1c2226", x - 1, G - 3, 5, 3);
-    r("#eef2ee", x + 3, top, w, 13); r("#0b7a4b", x + 4, top + 1, w - 2, 11);
+    shine.push([x + 3, top, w, 13]); r("#eef2ee", x + 3, top, w, 13); r("#0b7a4b", x + 4, top + 1, w - 2, 11);
     let at = x + 6;
     for (const ch of name) { const n = TALL[ch].length / 7; [...TALL[ch]].forEach((b, i) => b === "1" && r("#ffffff", at + i % n, top + 3 + Math.floor(i / n), 1, 1)); at += n + 1; }
   };
@@ -133,7 +172,7 @@
 
   sign("images/stripe.svg", 71, 13, 31, 13, "#635bff", "#4a43cf");
   // A billboard of a payment form, made of Elements
-  r("#2a3237", 189, 96, 3, 20); r("#2a3237", 225, 96, 3, 20); r("#2a3237", 180, 45, 57, 53); r("#f7f9fa", 182, 47, 53, 49);
+  r("#2a3237", 189, 96, 3, 20); r("#2a3237", 225, 96, 3, 20); r("#2a3237", 180, 45, 57, 53); shine.push([232, 47, 53, 49]); r("#f7f9fa", 182, 47, 53, 49);
   r("#1fd36b", 186, 51, 21, 8); r("#0d5b30", 190, 54, 13, 2); r("#14181a", 210, 51, 21, 8); r("#ffffff", 214, 54, 13, 2);
   [[186, 63, 45], [186, 73, 21], [210, 73, 21]].forEach(([x, y, w]) => { r("#b3bfc6", x, y, w, 8); r("#ffffff", x + 1, y + 1, w - 2, 6); r("#8d9aa3", x + 3, y + 3, Math.min(14, w - 8), 2); });
   r("#2b5fc0", 217, 65, 5, 4); r("#e0483e", 224, 65, 3, 4); r("#f0a72e", 227, 65, 2, 4);
@@ -157,8 +196,8 @@
   r("#c23a32", 258, 94, 66, 18); r("#93291f", 258, 107, 66, 5); r("#eef2ee", 258, 104, 66, 2); r("#93291f", 260, 91, 62, 3); r("#2a3237", 290, 84, 1, 7); r("#2a3237", 284, 83, 13, 1);
   for (let i = 0; i < 6; i++) r("#ffe6a8", 262 + i * 10, 96, 7, 6); r("#ffe9b8", 321, 106, 3, 2); r("#1b1f22", 266, 112, 10, 4); r("#1b1f22", 306, 112, 10, 4);
   fir(432, 48); fir(448, 34);
-  for (const [x, y, w] of [[330, 43, 86], [330, 44, 86], [353, 19, 39], [350, 94, 46], [293, 29, 14], [289, 35, 22], [260, 90, 62], [262, 89, 20], [296, 89, 22]]) r("#f4f8fa", x, y, w, 1); // Snow has settled on everything
-  for (const [x, h] of [[432, 48], [448, 34]]) for (let i = 0; i < h; i++) if (i % 9 < 3) { const w = Math.floor((i % 9) * .55 + i * .17); r(i % 9 < 2 ? "#f4f8fa" : "#c9d6dc", x - w, G - 5 - h + i, w * 2 + 1, 1); }
+  if (cold) for (const [x, y, w] of [[330, 43, 86], [330, 44, 86], [353, 19, 39], [350, 94, 46], [293, 29, 14], [289, 35, 22], [260, 90, 62], [262, 89, 20], [296, 89, 22]]) r("#f4f8fa", x, y, w, 1); // Snow has settled on everything
+  if (cold) for (const [x, h] of [[432, 48], [448, 34]]) for (let i = 0; i < h; i++) if (i % 9 < 3) { const w = Math.floor((i % 9) * .55 + i * .17); r(i % 9 < 2 ? "#f4f8fa" : "#c9d6dc", x - w, G - 5 - h + i, w * 2 + 1, 1); }
 
   // Visier was done from home, so its sign is on the roof. He opens the door, and the front fades away once he is in.
   fir(484, 40);
@@ -173,15 +212,15 @@
   r("#eef2ee", 582, 74, 36, 26); r("#ffdf9a", 584, 76, 32, 22); r("#d8e2e6", 584, 76, 7, 22); r("#d8e2e6", 609, 76, 7, 22); r("#eef2ee", 599, 76, 2, 22); r("#ffffff", 580, 99, 40, 2);
   r("#6b4c3a", 584, 101, 32, 4); for (let i = 0; i < 5; i++) { r("#4f8a5b", 585 + i * 6, 99, 5, 3); r(["#e8697f", "#f0c75e", "#ffffff"][i % 3], 587 + i * 6, 98, 2, 2); }
   g.translate(28, 0);
-  fir(618, 44); lamp(636);
+  leafy(618, 48); lamp(636);
 
   // UBC starts with the library and its clock tower
   g.setTransform(1, 0, 0, 1, 86, 0);
   r("#8f8a80", 782, 82, 104, 34); r("#a09b90", 782, 82, 104, 3); r("#6f6a62", 782, 85, 104, 1); for (let i = 0; i < 12; i++) r(rnd() > .4 ? "#ffdf9a" : "#5f7078", 788 + i * 8, 90, 5, 14); r("#7c776e", 782, 108, 104, 8);
   r("#b9b4a8", 812, 4, 22, 112); r("#cbc6ba", 812, 4, 5, 112); r("#9b968b", 829, 4, 5, 112); r("#5b574f", 819, 34, 3, 78); r("#5b574f", 825, 34, 2, 78); r("#a39e92", 810, 2, 26, 3);
-  r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); r("#3a3834", 822, 15, 2, 6); r("#3a3834", 822, 20, 5, 2);
+  r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); r("#3a3834", 822, 15, 2, 6); r("#3a3834", 822, 20, 5, 2); shine.push([902, 13, 14, 14]);
   g.setTransform(1, 0, 0, 1, 0, 0); // From here on, everything is placed by its spot on the whole street
-  fir(986, 52);
+  leafy(986, 54);
 
   // The Nest: a tall glass hall under a zigzag timber roof, and a brown block standing on round columns
   r("#ffd98f", 1048, 40, 64, 76); r("#fff1c9", 1048, 86, 64, 3); r("#edbb6d", 1048, 110, 64, 6);
@@ -195,7 +234,7 @@
   for (let i = 0; i < 9; i++) for (const y of [51, 65]) r(rnd() > .45 ? "#a9d3d8" : "#ffe2a0", 1005 + i * 5, y, 2, 11);
   r("#ffdf9a", 1008, 82, 40, 34); r("#fff1c9", 1008, 82, 40, 2); r("#edbb6d", 1008, 110, 40, 6); for (let i = 0; i < 5; i++) r("#59656b", 1008 + i * 10, 82, 1, 34);
   for (const x of [1003, 1023, 1043]) { r("#b8b6ae", x, 82, 4, 34); r("#d2d0c8", x, 82, 1, 34); r("#8f8d85", x + 3, 82, 1, 34); }
-  r("#17305c", 1009, 87, 20, 9); write("NEST", 1011, 89, "#ffffff");
+  r("#17305c", 1009, 87, 20, 9); write("NEST", 1011, 89, "#fffffe");
   for (let i = 0; i < 8; i++) { const n = 27 - i * 3; r(i % 2 ? "#5d8a5b" : "#547f53", 1086 - n, 115 - i, n * 2, 1); }
 
   // The square between them, with a bench around a glass skylight
@@ -215,10 +254,10 @@
   r("#aba699", LIFE, 58, END - LIFE, 15); r("#c8c3b6", LIFE, 58, END - LIFE, 1); r("#827d72", LIFE, 71, END - LIFE, 2); for (let i = 0; i < 700; i++) r(rnd() > .5 ? "#bdb8ab" : "#989386", LIFE + Math.floor(rnd() * (END - LIFE)), 59 + Math.floor(rnd() * 12), 1, 1);
   for (let x = LIFE + 5; x < END; x += 15) { r("#d2cdc0", x, 58, 3, 5); r("#77726a", x, 63, 3, 2); }
   roof(LIFE - 7, END - LIFE + 14); r("#1f9490", LIFE - 5, 41, END - LIFE + 10, 3); r("#156b6a", LIFE - 5, 43, END - LIFE + 10, 1);
-  write("UBC", 1173, 77, "#ffffff", 3); write("LIFE", 1214, 77, "#ffffff", 3);
+  write("UBC", 1173, 77, "#fffffe", 3); write("LIFE", 1214, 77, "#fffffe", 3);
   r("#1c7f8c", LIFE + 2, 77, 5, 17); r("#f0b04a", LIFE + 3, 80, 3, 3); r("#e8743b", LIFE + 9, 77, 5, 17); r("#2f3f7a", LIFE + 10, 86, 3, 4);
   for (const [x, w] of [[FRONT - 12, 25], [BACK - 9, 19]]) { r("#1a1f22", x, 73, w, 43); r("#ffe2a3", x + 1, 77, w - 2, 39); r("#fff3d0", x + 1, 77, w - 2, 3); r("#dba765", x + 1, 111, w - 2, 5); r("#1a1f22", x + (w - 1) / 2, 77, 1, 39); r("#1f9490", x + 1, 74, w - 2, 2); }
-  fir(1784, 42); fir(1801, 28);
+  leafy(1784, 44); fir(1803, 28);
 
   // Inside: timber walls, teal panels and yellow steel braces, with the school projects set out along the hall
   const [hall, hg] = make(END - HALL, G - 35);
@@ -253,6 +292,29 @@
   r("#8a6a48", 602, 62, 112, 54); r("#4f4437", 604, 64, 108, 44); r("#5b4f41", 604, 69, 108, 14); r("#6d5a45", 604, 64, 108, 3); r("#3a332c", 604, 108, 108, 8);
   r("#cfc7b4", 606, 113, 104, 1); // The line it follows
   g = wg;
+
+  // The street after dark, and only its lights, for the reflections. Made again whenever another sign has loaded.
+  const [after, ag] = make(W, G), [glow, lg] = make(W, G);
+  const WARM = new Set(["#fffffe", "#ffdf9a", "#f0b965", "#ffdc95", "#fff1c9", "#edbb6d", "#dba765", "#d6a562", "#ffd98f", "#fff1c4", "#ffe9b8", "#d59c56", "#ffe6a8", "#ffe2a3", "#fff3d0", "#f9d795", "#ffecc4", "#ffe2a0", "#f3dfae", "#e3d3a4", "#b9a5f5", "#d8ccff", "#8f78dc", "#fffbe6", "#c99b5c", "#e9bd78"].map((c) => parseInt(c.slice(1), 16)));
+  function darken() {
+    const px = wg.getImageData(0, 0, W, G), lit = lg.createImageData(W, G), d = px.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const x = i / 4 % W, y = Math.floor(i / 4 / W);
+      if (d[i + 3] && (d[i + 3] < 255 || WARM.has(d[i] << 16 | d[i + 1] << 8 | d[i + 2]) || shine.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h))) for (let k = 0; k < 4; k++) lit.data[i + k] = d[i + k];
+      else for (let k = 0; k < 3; k++) d[i + k] *= DARK.street[k];
+    }
+    ag.putImageData(px, 0, 0); lg.putImageData(lit, 0, 0);
+    for (const x of lamps) for (const c of [ag, lg]) {
+      for (let i = 0; i < 43; i++) { c.fillStyle = `rgba(255,220,140,${.3 - i * .0045})`; c.fillRect(Math.round(x + 8 - i * .3), G - 43 + i, Math.round(5 + i * .6), 1); }
+      c.fillStyle = "#fffbe0"; c.fillRect(x + 8, G - 45, 5, 2);
+    }
+  }
+  darken();
+
+  // Strings of lights over the holidays: from, to and how high
+  const BULBS = season !== "holidays" ? [] : [[113, 168, 92], [500, 586, 49], [685, 773, 62], [1147, 1262, 45]].flatMap(([a, b, y]) => Array.from({ length: Math.floor((b - a) / 5) + 1 }, (_, i) => [a + i * 5, y + (i % 4 === 2 ? 1 : 0)]))
+    .concat([[788, 48], [986, 54]].flatMap(([x, h]) => [[0, 4], [-6, 14], [5, 13], [-9, 9], [9, 10], [-3, 20], [4, 23], [-8, 21], [9, 20], [0, 30]].map(([dx, dy]) => [x + dx, G - h + dy])));
+
   // The Magdalena Bay tour poster on the bedroom wall, 17 by 23 but drawn with finer pixels
   const poster = new Image();
   poster.src = "images/poster.png";
@@ -322,25 +384,44 @@
     land0: ["#97abb3", "#a9c8bb", "#98abb7"], land1: ["#83999f", "#8db283", "#8fa3af"], land2: ["#6f888b", "#739a68", "#7c8f98"],
     joint: ["#7d888b", "#9d9b92", "#c5d0d5"], kerb: ["#5d676b", "#8b8a83", "#a9b4ba"], road: ["#39444a", "#50585c", "#48545b"],
   };
+  // Without the snow, Toronto is mild and dry
+  if (!cold) Object.entries({ sky: "#b4cbd8", band: "#cbdbe2", path: "#a9aaa4", edge: "#c4c4bc", land2: "#7f9a7c", joint: "#94958f", kerb: "#7c7d78", road: "#474e52" }).forEach(([key, tone]) => { TONES[key][2] = tone; });
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   for (const key in TONES) TONES[key] = TONES[key].map(rgb);
   const air = { van: 0, sf: 0, to: 0, tone: {} }; // How much of each city is in the air; always adds up to 1
   const only = (n) => Math.max(0, n * 2 - 1); // For things that belong to one city: gone by halfway, so two never overlap
   function feel(x, dt) { // x is the middle of the view
     const part = (a, b) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-    const east = part(240, 470), west = part(540, 700), goal = { van: west, sf: 1 - east, to: east * (1 - west) }, was = air.van + "," + air.sf;
+    const east = part(240, 470), west = part(540, 700), goal = { van: west, sf: 1 - east, to: east * (1 - west) }, was = air.van + "," + air.sf + "," + air.night; air.night = night;
     const pull = still || !air.tone.sky ? 1 : 1 - .955 ** dt; // The weather takes a moment to follow, however fast he goes
     for (const city in goal) { const gap = goal[city] - air[city]; air[city] = Math.abs(gap) < .002 ? goal[city] : air[city] + gap * pull; }
-    if (was === air.van + "," + air.sf && air.tone.sky) return;
+    if (was === air.van + "," + air.sf + "," + air.night && air.tone.sky) return;
     for (const key in TONES) air.tone[key] = `rgb(${[0, 1, 2].map((i) => Math.round(TONES[key][0][i] * air.van + TONES[key][1][i] * air.sf + TONES[key][2][i] * air.to))})`;
-    document.documentElement.style.setProperty("--sky", air.tone.sky); // The strip behind his name
-    document.querySelector("meta[name=theme-color]").content = air.tone.sky;
+    const seen = `rgb(${air.tone.sky.match(/\d+/g).map((n, i) => Math.round(n * dim("sky")[i]))})`;
+    document.documentElement.style.setProperty("--sky", seen); // The strip behind his name
+    document.querySelector("meta[name=theme-color]").content = seen;
+  }
+  function veil(part, x, y, w, h) { // Darkens what has been drawn so far
+    if (!night) return;
+    v.globalCompositeOperation = "multiply"; dot(`rgb(${dim(part).map((n) => Math.round(n * 255))})`, x, y, w, h); v.globalCompositeOperation = "source-over";
+  }
+  const shade = (hex) => `rgb(${rgb(hex).map((n, i) => Math.round(n * dim("street")[i]))})`;
+  const STARS = Array.from({ length: 80 }, (_, i) => [(i * 137.5) % 460, (i * 61) % 74, i % 7 === 0]);
+  function drawStars(cam, w, t) { // And the moon, both behind the hills
+    const back = Math.round(cam / 2), top = (x) => { const [van, sf, to] = LAND[0], i = Math.max(0, Math.min(W - 1, x + back)); return van[i] * air.van + sf[i] * air.sf + to[i] * air.to; };
+    v.globalAlpha = night * (1 - .45 * only(air.van));
+    for (let i = 0; i < STARS.length; i++) { const [sx, y, big] = STARS[i], x = Math.round((sx - cam / 12 + 920) % 460); if (x < w && y + 2 < top(x) && (still || (t / 500 + i * 3) % 23 > 1.5)) dot(big ? "#ffffff" : "#b9c8e6", x, y, 1, big ? 2 : 1); }
+    v.globalAlpha = night;
+    const mx = Math.round(w * .78);
+    for (let x = -8; x <= 8; x++) { const n = Math.round(Math.sqrt(70 - x * x)), from = 17 - n, to = Math.min(17 + n, Math.floor(top(mx + x))); if (to > from) { dot("#f4ecd0", mx + x, from, 1, to - from); if (x > 1 && x < 5 && to > 16) dot("#d9cda6", mx + x, 12, 1, 4); if (x > -5 && x < -1 && to > 23) dot("#d9cda6", mx + x, 19, 1, 3); } }
+    v.globalAlpha = 1;
   }
   function drawSky(cam, w, t) {
-    const sun = only(air.sf), snow = only(air.to), wet = only(air.van), back = Math.round(cam / 2);
+    const sun = only(air.sf), lake = only(air.to), snow = cold ? lake : 0, wet = only(air.van), back = Math.round(cam / 2);
     dot(air.tone.sky, 0, 0, w, H); dot(air.tone.band, 0, 22, w, 40);
-    if (air.sf > .02) { // The sun climbs in and out of view, with a few small clouds
-      const x = Math.round(w * .86), y0 = Math.round(14 - 32 * (1 - air.sf));
+    if (dusk) for (let i = 0; i < 9; i++) dot(`rgba(255,138,76,${.13 * dusk})`, 0, 18 + i * 6, w, 80 - i * 6);
+    if (air.sf > .02 && night < 1) { // The sun climbs in and out of view, with a few small clouds
+      const x = Math.round(w * .86), y0 = Math.round(14 - 32 * (1 - air.sf) + 90 * night); // It sets behind the hills
       for (let y = -8; y <= 8; y++) { const n = Math.round(Math.sqrt(70 - y * y)); dot("#ffe58f", x - n, y0 + y, n * 2, 1); }
       for (let y = -5; y <= 5; y++) { const n = Math.round(Math.sqrt(30 - y * y)); dot("#fff3c4", x - n, y0 + y, n * 2, 1); }
     }
@@ -358,7 +439,7 @@
         if (n === 2 && snow) dot(`rgba(230,237,240,${snow})`, x, y, end - x, 1);
         x = end; y = next;
       }
-      if (n === 1 && snow) { v.globalAlpha = snow; for (const [x, y, long] of ripples) if (x - back < w && x + long > back) dot("#a5b7c1", Math.round(x - back), Math.round(y), Math.round(long), 1); v.globalAlpha = 1; }
+      if (n === 1 && lake) { v.globalAlpha = lake; for (const [x, y, long] of ripples) if (x - back < w && x + long > back) dot("#a5b7c1", Math.round(x - back), Math.round(y), Math.round(long), 1); v.globalAlpha = 1; }
     });
     if (wet) for (const [x, y, long, h, a] of mist) if (x - back < w && x + long > back) dot(`rgba(196,208,211,${a * wet})`, Math.round(x - back), y, long, h);
     if (sun) for (let i = 0; i < 10; i++) { // Fog rolling over the hills
@@ -373,8 +454,19 @@
     v.globalAlpha = .34 * air.van + .14 * air.to;
     for (let i = 0; i < H - G - 8; i++) { const wave = still ? 0 : Math.round(Math.sin(t / 420 + i * .8) * (i / 14) * (1 - air.sf)); v.drawImage(world, Math.max(0, cam + wave), G - 3 - i * 3, w, 1, 0, G + 8 + i, w, 1); }
     if (only(air.sf)) { v.globalAlpha = only(air.sf); for (let x = -(cam % 30); x < w; x += 30) dot("#e0bd52", x, G + 20, 16, 1); }
-    if (only(air.to)) { v.globalAlpha = only(air.to); for (let x = -(cam % 40) - 40; x < w; x += 40) { dot("#e6edf0", x, G + 8, 26, 1); dot("#e6edf0", x + 4, G + 9, 13, 1); } }
+    if (cold && only(air.to)) { v.globalAlpha = only(air.to); for (let x = -(cam % 40) - 40; x < w; x += 40) { dot("#e6edf0", x, G + 8, 26, 1); dot("#e6edf0", x + 4, G + 9, 13, 1); } }
     v.globalAlpha = 1;
+  }
+
+  function drawSea(cam, w, t) {
+    // The water and the pier
+    const sea = PIER - cam;
+    if (sea < w) {
+      v.fillStyle = "#4b6a72"; v.fillRect(sea, G - 6, w, H); v.fillStyle = "#3d5b64"; v.fillRect(sea, G + 8, w, H);
+      v.fillStyle = "#7f9ca2"; for (let i = 0; i < 26; i++) v.fillRect(sea + ((i * 53 + (still ? 0 : t / 260)) % 190), Math.round(G - 4 + i * 1.5), 6 + (i % 4) * 3, 1);
+      v.fillStyle = "#4d3d30"; for (let i = 0; i < 4; i++) v.fillRect(sea + 6 + i * 15, G + 4, 3, 16);
+      v.fillStyle = "#8a7058"; v.fillRect(sea - 6, G, 62, 5); v.fillStyle = "#6d563f"; v.fillRect(sea - 6, G + 5, 62, 2); for (let i = 0; i < 12; i++) v.fillRect(sea - 2 + i * 5, G, 1, 5);
+    }
   }
 
   /* ---------- The stops ---------- */
@@ -711,6 +803,7 @@
     v.globalAlpha = me.hall; v.drawImage(sheet, 0, 0, across, H); v.globalAlpha = 1;
   }
 
+  const DRIFT = { spring: ["#f7b6cf", "#fbd9e5"], autumn: ["#d9822b", "#c2542d", "#e3b23c"] }[season];
   let last = 0;
   function frame(t) {
     const dt = Math.min(3, (t - last) / 16.7 || 1); last = t;
@@ -719,11 +812,21 @@
     const w = across;
     feel(cam + w / 2, dt);
     drawSky(cam, w, t);
-    v.drawImage(world, -cam, 0);
+    if (night) { veil("sky", 0, 0, w, G); drawStars(cam, w, t); }
+    if (night < 1) v.drawImage(world, -cam, 0);
+    if (night) { v.globalAlpha = night; v.drawImage(after, -cam, 0); v.globalAlpha = 1; }
+    drawGround(cam, w, t);
+    drawSea(cam, w, t);
+    if (night) {
+      veil("ground", 0, G, w, H - G); if (PIER - cam < w) veil("ground", PIER - cam, G - 6, w, 6);
+      v.globalAlpha = night * (.16 + .3 * air.van); // Lights shine on the road, most of all when it is wet
+      for (let i = 0; i < H - G - 8; i++) { const wave = still ? 0 : Math.round(Math.sin(t / 420 + i * .8) * (i / 14)); v.drawImage(glow, Math.max(0, cam + wave), G - 3 - i * 3, w, 1, 0, G + 8 + i, w, 1); }
+      v.globalAlpha = 1;
+    }
     if (me.door && me.room < 1) { // The open door, hinged on the left
       const x = HOME + 5 - cam, leaf = Math.max(4, Math.round(24 * (1 - me.door)));
       v.fillStyle = "#d9c3a0"; v.fillRect(x, 78, 24, 38); v.fillStyle = "#ffe6b0"; v.fillRect(x, 78, 24, 3); v.fillStyle = "#b58a5e"; v.fillRect(x, 110, 24, 6);
-      v.fillStyle = "#a03e33"; v.fillRect(x, 78, leaf, 38); v.fillStyle = "#7f2e25"; v.fillRect(x + leaf - 1, 78, 1, 38);
+      v.fillStyle = shade("#a03e33"); v.fillRect(x, 78, leaf, 38); v.fillStyle = shade("#7f2e25"); v.fillRect(x + leaf - 1, 78, 1, 38);
       if (leaf > 9) { v.fillStyle = "#ffdf9a"; v.fillRect(x + 3, 81, leaf - 6, 12); v.fillStyle = "#f0c75e"; v.fillRect(x + leaf - 4, 96, 2, 2); }
     }
     if (me.room) { v.globalAlpha = me.room; v.drawImage(room, HOME - cam, 62); if (poster.complete && poster.naturalWidth) v.drawImage(poster, HOME + 4 - cam, 66, 17, 23); v.globalAlpha = 1; }
@@ -735,23 +838,19 @@
       for (const at of [x, x + n - leaf]) { dot("#d9c391", at - cam, 77, leaf, 39); dot("#1a1f22", (at === x ? x + leaf - 1 : at) - cam, 77, 1, 39); }
     }
     inHall(() => { v.drawImage(hall, HALL - cam, 35); drawScreen(cam, t); drawHedwig(cam); });
+    BULBS.forEach(([x, y], i) => {
+      if (x < cam - 4 || x > cam + w + 4) return;
+      const on = still || Math.floor(t / 700 + i) % 4 !== 0;
+      if (on && night) { v.fillStyle = `rgba(255,214,130,${.14 * night})`; v.fillRect(x - cam - 2, y - 1, 6, 4); v.fillRect(x - cam - 1, y - 2, 4, 6); }
+      dot(on ? LIGHTS[i % 4] : "#4a4452", x - cam, y, 2, 2);
+    });
 
-    drawGround(cam, w, t);
     inHall(() => {
       dot("#596065", HALL - cam, G, END - HALL, H - G); dot("#a4aaab", HALL - cam, G, END - HALL, 1); dot("#4d5458", HALL - cam, G + 7, END - HALL, 1);
       for (let x = HALL + 24; x < END; x += 48) { dot("#666e73", x - cam, G + 1, 20, 6); dot("#636a6f", x - cam - 4, G + 12, 28, 2); }
       dot("#2d3235", HALL - cam, G, 2, H - G); dot("#2d3235", END - 2 - cam, G, 2, H - G);
       drawCrossing(cam);
     });
-
-    // The water and the pier
-    const sea = PIER - cam;
-    if (sea < w) {
-      v.fillStyle = "#4b6a72"; v.fillRect(sea, G - 6, w, H); v.fillStyle = "#3d5b64"; v.fillRect(sea, G + 8, w, H);
-      v.fillStyle = "#7f9ca2"; for (let i = 0; i < 26; i++) v.fillRect(sea + ((i * 53 + (still ? 0 : t / 260)) % 190), Math.round(G - 4 + i * 1.5), 6 + (i % 4) * 3, 1);
-      v.fillStyle = "#4d3d30"; for (let i = 0; i < 4; i++) v.fillRect(sea + 6 + i * 15, G + 4, 3, 16);
-      v.fillStyle = "#8a7058"; v.fillRect(sea - 6, G, 62, 5); v.fillStyle = "#6d563f"; v.fillRect(sea - 6, G + 5, 62, 2); for (let i = 0; i < 12; i++) v.fillRect(sea - 2 + i * 5, G, 1, 5);
-    }
 
     v.save();
     if (me.dive) { v.beginPath(); v.rect(0, 0, w, G + 16); v.clip(); }
@@ -761,7 +860,8 @@
     v.restore();
     if (!me.dive) inHall(() => drawSpots(cam));
 
-    const snow = air.to > air.van, fall = only(snow ? air.to : air.van); // It clears up before it turns from rain to snow
+    const snow = air.to > air.van, fall = snow && !cold ? 0 : only(snow ? air.to : air.van); // It clears up before it turns from rain to snow
+    const indoors = (x, y) => (me.room > .5 && x > HOME && x < HOME + ROOM && y > 58 && y < G) || (me.hall > .5 && x > HALL && x < END && y > 32);
     for (const d of drops) {
       const size = d[3] * 97 % 1 > .7 ? 2 : 1;
       if (!still) {
@@ -769,11 +869,13 @@
         if (d[1] > H) { d[1] = -6; d[0] = Math.random() * (w + 40); }
       }
       if (d[3] >= fall * 1.4) continue; // Thins out drop by drop
-      const x = d[0] + cam - HOME;
-      if (me.room > .5 && x > 0 && x < ROOM && d[1] > 58 && d[1] < G) continue; // It is dry indoors
-      if (me.hall > .5 && x > HALL - HOME && x < END - HOME && d[1] > 32) continue; // In the hall too
+      if (indoors(d[0] + cam, d[1])) continue;
       if (snow) dot(`rgba(255,255,255,${.92 * fall})`, Math.round(d[0] * 3) / 3, Math.round(d[1] * 3) / 3, size, size);
       else dot(`rgba(232,240,242,${.5 * fall})`, Math.round(d[0]), Math.round(d[1]), 1, 4);
+    }
+    if (DRIFT && !still) for (let i = 0; i < 18; i++) { // Petals or leaves on the wind
+      const y = (i * 41 + t / (34 + (i % 5) * 9)) % (H + 8) - 4, x = (((i * 83 - t / (30 + (i % 4) * 8) + Math.sin(t / 700 + i) * 6 - cam) % (w + 30)) + w + 30) % (w + 30) - 15;
+      if (!indoors(x + cam, y)) { v.globalAlpha = only(air.van); dot(DRIFT[i % DRIFT.length], Math.round(x), Math.round(y), 2, Math.floor(t / 300 + i) % 2 ? 1 : 2); v.globalAlpha = 1; }
     }
     requestAnimationFrame(frame);
   }
