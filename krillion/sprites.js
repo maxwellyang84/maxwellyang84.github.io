@@ -121,12 +121,23 @@ window.MAXILLION_SPRITES = (() => {
     path(g, "#081a33", "M0 6l12 9q22-9 40-7l4-8 7 9q15 3 21 11-9 7-26 7l-9 7-3-7q-22 0-34-7L0 31l5-13z");
     rect(g, "#4de3ff", [72, 15, 2, 2]); path(g, "#0f2c50", "M50 24q16 0 28-3-8 5-22 5z"); line(g, "#0f2c50", "M58 14v7M61 14v7M64 15v6", 1);
   });
-  const jelly = (a, b) => sprite(40, 62, (g) => {
-    line(g, b, "M9 24q-5 12 1 20t-2 16M17 24q5 12 0 20t2 17M25 24q-5 12 0 20t-1 14M32 24q4 10-1 18t2 15", 1.6);
-    path(g, b, "M3 24Q3 3 20 3t17 21l-5 3-5-3-6 3-6-3-6 3z"); path(g, a, "M4 21Q5 4 19 4q8 0 11 7-12-3-17 10z");
-    rect(g, "#ffffff", [11, 9, 5, 2], [9, 12, 2, 3]); rect(g, a, [8, 34, 2, 2], [18, 42, 2, 2], [25, 33, 2, 2], [31, 44, 2, 2], [10, 50, 2, 2]);
-  });
-  const whale = sprite(170, 70, (g) => {
+  // A cartoon jellyfish: a see-through pink dome with magenta spots. Four frames of wiggle.
+  const jelly = [0, 1, 2, 3].map((frame) => {
+    const c = sprite(44, 58, (g) => {
+      const arms = (color, w) => [11, 18, 25, 32].forEach((x, k) => {
+        for (let y = 28; y < 56 - (k % 3 ? 0 : 5); y++) rect(g, color, [x + Math.round(Math.sin(y / 3.6 - frame * Math.PI / 2 + k) * 2) - (w > 2 ? 1 : 0), y, w, 1]);
+      });
+      arms("#cf4b92", 4); arms("#ff9bcf", 2);
+      const dome = "M3 25Q3 3 22 3T41 25Q41 32 34 32H10Q3 32 3 25z";
+      path(g, "#cf4b92", dome); path(g, "#ff9bcf", "M5 25Q5 5 22 5T39 25Q39 30 33 30H11Q5 30 5 25z"); path(g, "#ffb9de", "M7 23Q8 7 22 7q7 0 11 4-17-1-22 15-4 1-4-3z");
+      oval(g, "#d8458f", 27, 11, 4.4, 3.2); oval(g, "#d8458f", 14, 15, 3.4, 3); oval(g, "#d8458f", 23, 22, 4.6, 3.6); oval(g, "#d8458f", 34, 21, 2.8, 3.4); oval(g, "#d8458f", 11, 25, 2.4, 2);
+      rect(g, "#ffffff", [13, 8, 5, 1], [10, 10, 3, 1], [9, 11, 1, 2]);
+    });
+    const g = c.getContext("2d"), img = g.getImageData(0, 0, c.width, c.height);
+    for (let i = 3; i < img.data.length; i += 4) if (img.data[i]) img.data[i] = 218;
+    g.putImageData(img, 0, 0);
+    return c;
+  });  const whale = sprite(170, 70, (g) => {
     path(g, "#173e6b", "M6 38Q14 12 58 9t82 20q12-2 18-14l11-6q-2 11-9 17 7 5 9 15-13-2-20-9-22 25-82 27Q12 61 6 38z");
     path(g, "#255a91", "M12 30Q26 13 60 12t74 17q-40-9-74-6t-48 7z"); path(g, "#8fb9dd", "M8 43q34 8 76 3-8 12-30 12-36 0-46-15z");
     line(g, "#4f7dab", "M12 48q30 7 66 2M20 52q24 6 50 1", 1); rect(g, "#050a14", [30, 36, 3, 3]); rect(g, "#ffffff", [30, 36, 1, 1]);

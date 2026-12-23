@@ -30,20 +30,19 @@ window.MAXILLION_SCENE = (() => {
 
   const near = ART.kelp("#061226", 130);
   const far = ART.kelp("#103358", 96);
-  const pink = ART.jelly("#ff9ec0", "#c94f7c");
-  const cyan = ART.jelly("#a8f3ff", "#2f9dc4");
+  const jelly = { art: ART.jelly[0], frames: ART.jelly, bob: 1, glow: "255,120,190" };
 
   // x is a share of the width, at is a share of the full depth.
   const SIGHTS = [
     { art: far, x: 0.2, at: 0.045 }, { art: near, x: 0.05, at: 0.06 }, { art: far, x: 0.9, at: 0.05 }, { art: near, x: 0.97, at: 0.075 },
     { art: ART.shark, x: 0.2, at: 0.17, swim: 26 },
     { art: near, x: 0.1, at: 0.22 }, { art: far, x: 0.86, at: 0.21 },
-    { art: pink, x: 0.84, at: 0.27, bob: 1, glow: "255,120,170" }, { art: cyan, x: 0.14, at: 0.32, bob: 1, glow: "77,227,255" }, { art: pink, x: 0.27, at: 0.36, bob: 1, glow: "255,120,170" },
+    { ...jelly, x: 0.84, at: 0.27 }, { ...jelly, x: 0.14, at: 0.32 }, { ...jelly, x: 0.27, at: 0.36 },
     { art: ART.whale, x: 0.72, at: 0.44, swim: -30 },
-    { art: ART.squid, x: 0.16, at: 0.57, bob: 1, glow: "201,79,124" }, { art: cyan, x: 0.88, at: 0.6, bob: 1, glow: "77,227,255" },
+    { art: ART.squid, x: 0.16, at: 0.57, bob: 1, glow: "201,79,124" }, { ...jelly, x: 0.88, at: 0.6 },
     { art: ART.wreck, x: 0.76, at: 0.7 },
     { art: ART.angler, x: 0.2, at: 0.8, swim: -14, glow: "255,93,143", lamp: [12, 25] },
-    { art: pink, x: 0.86, at: 0.87, bob: 1, glow: "255,120,170" },
+    { ...jelly, x: 0.86, at: 0.87 },
   ];
 
   const FACTS = [
@@ -151,7 +150,7 @@ window.MAXILLION_SCENE = (() => {
         const lx = s.lamp ? (flip ? s.art.width - s.lamp[0] : s.lamp[0]) : s.art.width / 2;
         glow(x + lx, y + (s.lamp ? s.lamp[1] : s.art.height * 0.35), s.lamp ? 34 : 46, s.glow, 0.3 + Math.sin(t * 2 + i) * 0.06);
       }
-      put(s.art, x, y, flip);
+      put(s.frames ? s.frames[Math.floor(t * 4 + i) % s.frames.length] : s.art, x, y, flip);
       if (s.art === near || s.art === far) {
         // A rock ledge for the kelp to grow from.
         const color = s.art === near ? "#061226" : "#103358", foot = Math.round(y + s.art.height - 5), left = s.x < 0.5;

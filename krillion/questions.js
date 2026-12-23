@@ -12,7 +12,7 @@
      leaderboard and lets everyone dive again. */
 
 window.MAXILLION_GAME = {
-  edition: "2026-five",
+  edition: "2026-six",
   seconds: 25,
 
   prompts: [
@@ -116,6 +116,20 @@ window.MAXILLION_GAME = {
         rare: ["Hiroshima", "Nara", "Yokohama", "Kobe", "Nagoya", "Busan|pusan", "Phuket", "Manila", "Cancún", "Vienna", "Budapest", "Florence|firenze", "Pisa", "Edinburgh|edinborough", "Dubrovnik", "Yellowknife"],
         deepCut: ["Kamakura", "Kanazawa", "Miyajima|itsukushima", "Shirakawa-go|shirakawa", "Mostar", "Split", "Zagreb", "Thessaloniki", "Mountain View", "Santa Cruz", "Portland, Maine|maine|portland me", "Provincetown|ptown", "Newport|newport rhode island|newport ri", "Segovia", "Toledo|toledo spain", "Lucca", "Cinque Terre|cinque terra", "Bologna"],
         maxillion: ["Ljubuški|ljubuski bosnia|lubuski|ljubisky|kravica|kravice|kravica waterfall|kravica waterfalls|kravice waterfall|kravice waterfalls|kravica falls|kravice falls|waterfall|waterfalls|waterfall city|waterfall town|city with the waterfall|city with a waterfall|city with waterfall|city with the waterfalls|town with the waterfall|that city with the waterfall|the city with the waterfall in bosnia|bosnia waterfall"],
+      },
+    },
+    {
+      prompt: "Name a restaurant in Vancouver I went to in 2026",
+      note: "Greater Vancouver counts. No DoorDash-only places, desserts or cafes.",
+      ignore: ["restaurant", "vancouver", "richmond", "burnaby"],
+      not: ["Bella Pizza"], // otherwise it passes as a typo of Belli Pizza
+      answers: {
+        plankton: ["McDonald's|mcds|mickey ds|maccas", "A&W|aw", "Cactus Club|cactus|cactus club cafe", "The Keg|keg steakhouse|keg steakhouse and bar", "Din Tai Fung|dtf|din tai feng", "Popeyes|popeyes chicken|popeyes louisiana kitchen", "Five Guys|5 guys|five guys burgers and fries", "Chipotle|chipotle mexican grill", "Jollibee"],
+        tooClever: ["Japadog", "Phnom Penh|pnom penh|phnom phen|pnohm penh|phenom penh|phnom pehn|phnom pen", "Miku|miku sushi"],
+        schooler: ["Marugame Udon|marugame", "JINYA Ramen Bar|jinya|jinya ramen", "Ramen Danbo|danbo", "Haidilao|hai di lao|haidilao hot pot|haidilao hotpot|hdl", "Jam Cafe|jam", "Lunch Lady", "Dave's Hot Chicken|daves", "Red Robin|red robin gourmet burgers", "Gyubee|gyubee japanese grill|gyubee bbq", "Big Way|big way hot pot|big way hotpot", "Jerusalem Shawarma", "Liuyishou Hotpot|liuyishou|liuyishou hot pot|liu yi shou|liu yi shou hot pot", "DD Mau", "Chinatown BBQ|chinatown barbecue", "Pizza Coming Soon", "Guu Toramasa|guu|guu izakaya|toramasa", "Kin Kao|kin kao thai|kin kao thai kitchen"],
+        rare: ["Hunnybee Bruncheonette|hunnybee|honeybee|honeybee bruncheonette", "Santo Taco", "Belli Pizza", "Viet Sub", "Song by Kin Kao|song|kin kao song", "Jay Nok|jaynok", "Zab Bite", "Charm|charm thai|charm modern thai", "Carnitas Don Jose|don jose|don jose carnitas", "Between 2 Buns|between two buns", "Tendon Kohaku|kohaku", "Taishoken Ramen|taishoken", "Ramen Gojiro|gojiro", "Ramen Butcher|the ramen butcher", "Sushi Hil|sushi hill", "Sushi California", "Sushi Mura", "Kosoo", "Jeju", "Saku|saku tonkatsu", "Yunqueen Rice Noodles|yunqueen|yunqueen rice noodle", "Nong Geng Ji Hunan Cuisine|nong geng ji|nong geng ji hunan", "John 3:16|john 316 malaysian delights|john 316 malaysian delight", "Pho 37", "Mortadella", "Wildflour|wildflower"],
+        deepCut: ["L'Abattoir|abattoir|labbatoir|la abattoir", "Aureliana", "Tom Sushi|toms sushi", "Big Guy Sushi|big guy", "Pho Khanh Express|pho khanh", "Horin Ramen|horin", "Bevel", "Dovetail", "Miso Taco", "Pho Tan", "He Made", "Matsuyama", "Pho Anh Vu|anh vu", "Acuyo", "Sushi Lovers|sushi lover", "Hestia Kitchen & Bar|hestia|hestia kitchen", "House of Dawn Steakhouse|house of dawn", "Wo Fung Noodle Express|wo fung|wo fung noodle", "Social Corner", "Dante Italian Sandwich|dante|dante sandwich|dante italian sandwiches|dantes", "Casereccio", "Pressato Sandwich Bar|pressato|pressato sandwich", "Dip Co.|dip company", "Koto Izakaya|koto", "Burdy", "Jeon", "Kalsik Inasal and Noodle Express|kalsik|kalsik inasal|kalsik noodle express", "Zoomak", "Green Leaf Sushi|green leaf", "Loon Fong Hot Pot|loon fong|loon fong hotpot", "Dao Field Noodle Shop|dao field|dao field noodle", "Nobi Nobi Obanzai|nobi nobi", "Oshi Nori", "New Fuji"],
+        maxillion: ["Asa Sushi|asa"],
       },
     },
   ],
