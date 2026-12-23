@@ -19,28 +19,30 @@
 </header>
 <div class="street"><canvas id="view" aria-hidden="true"></canvas></div>
 
-<!-- js/street.js turns these into stops. data-x is where each one stands on the street;
-     data-snap is the corner of the drawing to use as its picture. -->
+<!-- js/street.js turns these into stops. data-x is where each one stands on the street and
+     data-view is the stretch to keep in sight while the sprite is stopped there;
+     data-group is the part of the street it belongs to; data-snap is the corner of the
+     drawing to use as its picture. -->
 <nav id="stops" aria-label="Stops along the street"></nav>
 <main>
-  <section data-x="116" data-name="Stripe">
+  <section data-x="166" data-view="110,287" data-group="Full time" data-name="Stripe">
     <img src="images/maxwell.jpg" alt="Maxwell in front of a marina">
     <div>
       <h2>Stripe</h2>
-      <p>I'm a software developer on the Elements team. Elements are the ready-made pieces of a payment form that businesses put in their own checkouts.</p>
+      <p>I'm a software developer on the Elements team. If you've bought something online, there's a good chance you've typed your card number into something we built.</p>
       <p class="soft">June 2023 to now</p>
-      <a href="https://checkout.stripe.dev/">Try the demo</a>
+      <a href="https://checkout.stripe.dev/">Play with the demo</a>
     </div>
   </section>
-  <section data-x="372" data-name="Stripe Toronto">
-    <img data-snap="278,14" alt="The CN Tower in the rain">
+  <section data-x="473" data-view="428,586" data-group="Internships" data-name="Stripe Toronto">
+    <img data-snap="448,14" alt="The CN Tower in the rain">
     <div>
       <h2>Stripe, Toronto</h2>
       <p>I first joined Stripe as an intern in Toronto, on the Efficiency team.</p>
     </div>
   </section>
-  <section data-x="528" data-name="Visier">
-    <img data-snap="496,46" alt="Office windows lit up in the shape of a bar chart">
+  <section data-x="698" data-view="642,754" data-group="Internships" data-name="Visier">
+    <img class="logo" src="images/visier.svg" alt="Visier">
     <div>
       <h2>Visier</h2>
       <p>Software developer co-op on the Analysis and Visualization team.</p>
@@ -48,7 +50,7 @@
       <p class="soft">Earlier jobs: technical lead on an e-commerce platform at Powerhouse Building Solutions, and an Android app for the Canadian Food Inspection Agency.</p>
     </div>
   </section>
-  <section data-x="700" data-name="greenEats">
+  <section data-x="940" data-view="890,990" data-group="School" data-name="greenEats">
     <img src="images/greeneats.png" alt="The greenEats logo">
     <div>
       <h2>greenEats</h2>
@@ -57,7 +59,7 @@
       <a href="https://devpost.com/software/greeneats">See it on Devpost</a>
     </div>
   </section>
-  <section data-x="880" data-name="Parking course">
+  <section data-x="1120" data-view="1050,1197" data-group="School" data-name="Parking">
     <img src="images/ml-robot.jpg" alt="The simulated course from above">
     <div>
       <h2>Parking course</h2>
@@ -66,7 +68,7 @@
       <a href="https://github.com/maxwellyang84/enph353-ubc-parkingrobot-competition">See the code</a>
     </div>
   </section>
-  <section data-x="1070" data-name="Hedwig">
+  <section data-x="1310" data-view="1248,1372" data-group="School" data-name="Hedwig">
     <img src="images/hedwig.jpg" alt="Hedwig, a wooden robot with its name laser-cut into the side">
     <div>
       <h2>Hedwig</h2>
@@ -75,8 +77,8 @@
       <a href="https://github.com/maxwellyang84/Team9-Robot">See the code</a>
     </div>
   </section>
-  <section data-x="1250" data-name="UBC">
-    <img data-snap="1201,0" alt="The UBC clock tower in the rain">
+  <section data-x="1480" data-view="1422,1526" data-group="School" data-name="UBC">
+    <img data-snap="1441,0" alt="The UBC clock tower in the rain">
     <div>
       <h2>UBC</h2>
       <p>I studied Engineering Physics here, with a minor in honours mathematics.</p>
@@ -87,7 +89,7 @@
 <footer>
   <a href="https://www.linkedin.com/in/maxwellyang84">LinkedIn</a>
   <a href="https://github.com/maxwellyang84/">GitHub</a>
-  <a href="https://letterboxd.com/maxwellyang84/">Letterboxd</a>
+  <a href="https://letterboxd.com/maxwellyang84/" id="letterboxd">Letterboxd</a>
   <a href="https://open.spotify.com/user/maxwellyang84" id="spotify">Spotify</a>
 </footer>
 
@@ -134,8 +136,43 @@
   </div>
 </dialog>
 
+<!-- Opened by the Letterboxd link: a film diary as a small cinema (js/films.js) -->
+<dialog id="cinema" aria-labelledby="cinema-title">
+  <div class="house">
+    <button type="button" id="exit">Close</button>
+    <div class="marquee"><div>
+      <h2 id="cinema-title">Maxwell's movies</h2>
+      <p>937 films watched, 78 of them in 2026</p>
+    </div></div>
+    <h3>Favourite films</h3>
+    <ol class="posters" id="posters">
+      <li>Eternal Sunshine of the Spotless Mind <span>2004</span></li>
+      <li>Her <span>2013</span></li>
+      <li>Call Me by Your Name <span>2017</span></li>
+      <li>The Social Network <span>2010</span></li>
+    </ol>
+    <div class="lobby">
+      <div>
+        <h3>817 ratings, out of five</h3>
+        <ol class="ratings" id="ratings">
+          <li data-n="5">0.5</li><li data-n="3">1</li><li data-n="12">1.5</li><li data-n="39">2</li><li data-n="70">2.5</li>
+          <li data-n="159">3</li><li data-n="188">3.5</li><li data-n="180">4</li><li data-n="101">4.5</li><li data-n="60">5</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Latest reviews</h3>
+        <div class="ticket"><b>4.5</b><div><h4>Dune: Part Three</h4><p>Also the best looking dune imo, the change in dp is rlly felt</p></div></div>
+        <div class="ticket"><b>2.5</b><div><h4>Avengers: Doomsday</h4><p>there's a good movie in here in some multiverse, just not this one</p></div></div>
+      </div>
+    </div>
+    <a href="https://letterboxd.com/maxwellyang84/">See the whole diary on Letterboxd</a>
+    <p class="asof">Counted in December 2026</p>
+  </div>
+</dialog>
+
 <script src="krillion/sprites.js"></script>
 <script src="js/street.js"></script>
 <script src="js/wrapped.js"></script>
+<script src="js/films.js"></script>
 </body>
 </html>
