@@ -121,20 +121,17 @@ window.MAXILLION_SPRITES = (() => {
     path(g, "#081a33", "M0 6l12 9q22-9 40-7l4-8 7 9q15 3 21 11-9 7-26 7l-9 7-3-7q-22 0-34-7L0 31l5-13z");
     rect(g, "#4de3ff", [72, 15, 2, 2]); path(g, "#0f2c50", "M50 24q16 0 28-3-8 5-22 5z"); line(g, "#0f2c50", "M58 14v7M61 14v7M64 15v6", 1);
   });
-  // A cartoon jellyfish: a see-through pink dome with magenta spots. Four frames of wiggle.
+  // A small cartoon jellyfish: a see-through pink dome with magenta spots. Four frames of wiggle.
   const jelly = [0, 1, 2, 3].map((frame) => {
-    const c = sprite(44, 58, (g) => {
-      const arms = (color, w) => [11, 18, 25, 32].forEach((x, k) => {
-        for (let y = 28; y < 56 - (k % 3 ? 0 : 5); y++) rect(g, color, [x + Math.round(Math.sin(y / 3.6 - frame * Math.PI / 2 + k) * 2) - (w > 2 ? 1 : 0), y, w, 1]);
+    const c = sprite(20, 27, (g) => {
+      [4, 9, 14].forEach((x, k) => {
+        for (let y = 13; y < (k === 1 ? 26 : 23); y++) rect(g, y % 5 ? "#e873b1" : "#cf4b92", [x + Math.round(Math.sin(y / 2.4 - frame * Math.PI / 2 + k)), y, 2, 1]);
       });
-      arms("#cf4b92", 4); arms("#ff9bcf", 2);
-      const dome = "M3 25Q3 3 22 3T41 25Q41 32 34 32H10Q3 32 3 25z";
-      path(g, "#cf4b92", dome); path(g, "#ff9bcf", "M5 25Q5 5 22 5T39 25Q39 30 33 30H11Q5 30 5 25z"); path(g, "#ffb9de", "M7 23Q8 7 22 7q7 0 11 4-17-1-22 15-4 1-4-3z");
-      oval(g, "#d8458f", 27, 11, 4.4, 3.2); oval(g, "#d8458f", 14, 15, 3.4, 3); oval(g, "#d8458f", 23, 22, 4.6, 3.6); oval(g, "#d8458f", 34, 21, 2.8, 3.4); oval(g, "#d8458f", 11, 25, 2.4, 2);
-      rect(g, "#ffffff", [13, 8, 5, 1], [10, 10, 3, 1], [9, 11, 1, 2]);
+      path(g, "#cf4b92", "M1 11Q1 1 10 1T19 11Q19 15 16 15H4Q1 15 1 11z"); path(g, "#ff9bcf", "M2 11Q2 2 10 2T18 11Q18 14 15 14H5Q2 14 2 11z");
+      rect(g, "#d8458f", [11, 4, 3, 2], [6, 7, 2, 2], [10, 10, 3, 2], [15, 9, 2, 2], [4, 11, 2, 1]); rect(g, "#ffffff", [6, 4, 2, 1], [5, 5, 1, 1]);
     });
     const g = c.getContext("2d"), img = g.getImageData(0, 0, c.width, c.height);
-    for (let i = 3; i < img.data.length; i += 4) if (img.data[i]) img.data[i] = 218;
+    for (let i = 3; i < img.data.length; i += 4) if (img.data[i]) img.data[i] = 195;
     g.putImageData(img, 0, 0);
     return c;
   });  const whale = sprite(170, 70, (g) => {
@@ -237,46 +234,24 @@ window.MAXILLION_SPRITES = (() => {
     path(g, "#c3cfe0", "M3 0h9q0 9-3 10v2h2v2H4v-2h2v-2Q3 9 3 0z"); rect(g, "#ffffff", [4, 1, 2, 6]); rect(g, "#93a4bd", [10, 1, 1, 6]); rect(g, "#1b3a6b", [3, 13, 9, 3]); rect(g, "#ffd166", [6, 14, 3, 1]);
   });
 
-  /* ---------- One small creature per tier ---------- */
+  /* ---------- One small shape per tier, in the tier's own colour ---------- */
 
-  const tiers = {
-    plankton: sprite(22, 22, (g) => {
-      line(g, "#6b7fa3", "M6 7L2 2M16 7l4-5M5 12H0M17 12h5M7 16l-4 5M15 16l4 5", 1.4);
-      oval(g, "#6b7fa3", 11, 11.5, 6, 6.6); oval(g, "#8fa3c4", 10.5, 10.5, 5, 5.4); rect(g, "#dbe5f5", [7, 7, 3, 1]);
-      rect(g, "#050a14", [8, 11, 2, 2], [13, 11, 2, 2]);
-    }),
-    // A clownfish in glasses.
-    tooClever: sprite(34, 22, (g) => {
-      path(g, "#c96f1c", "M23 11l9-8-1 8 1 8z"); path(g, "#c96f1c", "M11 5l6-5 5 6zM13 17l4 5 4-6z");
-      oval(g, "#c96f1c", 14, 11.5, 12, 7); oval(g, "#ff9f43", 13.5, 10.8, 11, 5.8);
-      rect(g, "#ffffff", [15, 5, 3, 13], [23, 7, 2, 8]); rect(g, "#050a14", [4, 7, 5, 5], [10, 7, 5, 5], [9, 9, 1, 1]);
-      rect(g, "#ffffff", [5, 8, 3, 3], [11, 8, 3, 3]); rect(g, "#050a14", [5, 9, 2, 2], [11, 9, 2, 2], [6, 14, 4, 1]);
-    }),
-    schooler: sprite(32, 20, (g) => {
-      path(g, "#1597bd", "M21 10l10-7-2 7 2 7z"); path(g, "#1597bd", "M11 4l5-4 4 5zM12 15l4 5 4-6z");
-      oval(g, "#1597bd", 13, 10, 11.5, 6.2); oval(g, "#4de3ff", 12.5, 9.4, 10.5, 5); rect(g, "#c9f7ff", [9, 5, 8, 1], [15, 8, 1, 5], [18, 8, 1, 4]);
-      rect(g, "#ffffff", [5, 7, 3, 3]); rect(g, "#050a14", [5, 8, 2, 2]);
-    }),
-    // A red squid.
-    rare: sprite(28, 36, (g) => {
-      line(g, "#b52f37", "M9 21q-6 6-3 13M12 22q-3 6-1 13M16 22q3 6 1 13M19 21q6 6 3 13", 2.2);
-      path(g, "#b52f37", "M14 0l9 9 4 3-5 1v9q-8 4-16 0v-9l-5-1 4-3z"); path(g, "#ff5252", "M14 1l7 9v11q-7 3-13 0V10z"); rect(g, "#ffb0b0", [10, 7, 2, 4]);
-      rect(g, "#ffffff", [9, 15, 3, 3], [16, 15, 3, 3]); rect(g, "#050a14", [10, 16, 2, 2], [17, 16, 2, 2]);
-    }),
-    // A purple anglerfish with its lamp lit.
-    deepCut: sprite(40, 32, (g) => {
-      line(g, "#7657cf", "M22 9Q18 0 9 3T5 8", 1.6); oval(g, "#fff0b8", 5, 10, 3.4); rect(g, "#ffffff", [4, 8, 2, 2]);
-      path(g, "#6a4bc4", "M28 19l11-8-2 9 2 9z"); oval(g, "#6a4bc4", 19, 20, 13, 10.5); oval(g, "#9d7bff", 19, 18.5, 11.5, 8.4); rect(g, "#d3c4ff", [16, 11, 7, 1]);
-      path(g, "#050a14", "M6 21h14q-1 7-7 7t-7-7z"); path(g, "#ffffff", "M7 21h12l-1 3-2-2-2 3-2-3-2 3-1-2z"); rect(g, "#ffffff", [18, 14, 4, 4]); rect(g, "#050a14", [18, 15, 2, 3]);
-    }),
-    // The golden one.
-    maxillion: sprite(38, 34, (g) => {
-      path(g, "#fff0b8", "M9 6l4 4 5-7 5 7 4-4-1 8H10z"); rect(g, "#ff5d8f", [17, 10, 2, 2]);
-      line(g, "#c29a2e", "M10 25l-4 6M15 28l-3 6M20 29l-1 5M26 28l3 5", 1.6); line(g, "#ffe39a", "M8 19Q2 16 1 8M10 17Q6 11 7 7", 1.2);
-      path(g, "#c29a2e", "M6 20q3-7 14-7 13 0 15 9 1 6-4 10l-5 2 2-5q-2 1-8 1-12-1-14-10z"); path(g, "#ffd166", "M8 19q3-5 12-5 12 1 13 8-11-5-25-3z");
-      line(g, "#94731c", "M19 15v13M24 16v12M29 18v9", 1); rect(g, "#ffffff", [10, 18, 3, 3]); rect(g, "#050a14", [10, 19, 2, 2]);
-    }),
+  const fish = ["..###...#", ".#####.##", "#########", ".#####.##", "..###...#"];
+  const school = Array.from({ length: 14 }, () => Array(17).fill("."));
+  [[2, 0], [8, 4], [0, 9]].forEach(([x, y]) => fish.forEach((row, j) => [...row].forEach((c, i) => { if (c === "#") school[y + j][x + i] = c; })));
+  const MARKS = {
+    plankton: ["....###......", "...#...#.....", "..#.#...#....", "..#.....#....", "..#.....#.##.", "...#...#.#..#", "....###..#..#", "..........##.", ".##..........", "#..#.........", "#..#.........", ".##.........."],
+    tooClever: [".......+++.......", ".....##.###......", "...####.####.#..#", "..#####.####.#.##", ".######.####.####", "#######.####.####", ".######.####.####", "..#####.####.#.##", "...####.####.#..#", ".....##.###......", ".......++........"],
+    schooler: school.map((row) => row.join("")),
+    rare: ["......#......", ".....###.....", "....#####....", "...#######...", "..#########..", "....#####....", "....#####....", "....#####....", "....#####....", ".....###.....", "....#####....", "...#.#.#.#...", "..#..#.#..#..", "..#.#...#.#..", "...#.#.#.#...", "..#..#.#..#..", "..+..+.+..+.."],
+    deepCut: ["....#####....", "..#########..", ".###########.", ".###########.", "#############", "#############", "##.##.#.##.##", ".#..#.#.#..#.", "..#.#..#.#..#", "..#..#.#..#..", ".#..#..#.#...", ".#..+.+..+...", "..+......+..."],
+    maxillion: [".......#.......", ".......#.......", "......###......", "......###......", "###############", ".#############.", "..###########..", "...#########...", "....#######....", "....#######....", "...####.####...", "...###...###...", "..##.......##..", "..#.........#.."],
   };
-
-  return { diver, ship, dome, scienceWorld, pod, trophy, boat, boatLights, mountains, cloud, kelp, smallFish, shark, jelly, whale, squid, angler, wreck, tree, treeLights, gifts, tiers, LIGHTS };
+  function mark(tier) {
+    const rows = MARKS[tier];
+    if (!rows) return "";
+    const squares = rows.flatMap((row, y) => [...row.matchAll(/#+|\++/g)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`)).join("");
+    return `<svg class="mark" viewBox="0 0 ${rows[0].length} ${rows.length}" style="aspect-ratio:${rows[0].length}/${rows.length}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${squares}"/></svg>`;
+  }
+  return { diver, ship, dome, scienceWorld, pod, trophy, boat, boatLights, mountains, cloud, kelp, smallFish, shark, jelly, whale, squid, angler, wreck, tree, treeLights, gifts, mark, LIGHTS };
 })();

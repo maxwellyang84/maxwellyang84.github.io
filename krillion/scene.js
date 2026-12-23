@@ -11,8 +11,8 @@ window.MAXILLION_SCENE = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let W, H, S, vw, vh, dpr;
-  const state = { mode: "start", sunk: 0, tier: null, tierAt: 0, party: null, partyOn: false, partyAt: 0, room: Infinity };
-  const cam = { ready: false, surface: 0, diver: 0, sunk: 0, party: 0, bob: 3 };
+  const state = { mode: "start", sunk: 0, party: null, partyOn: false, partyAt: 0, room: Infinity, left: 0, spot: null, moveAt: 0, fall: null, turn: 0, gates: null, landed: null };
+  const cam = { ready: false, surface: 0, diver: 0, sunk: 0, party: 0, bob: 3, rush: 0, speed: 0, dt: 0.03 };
   let bubbles = [];
   let last = 0;
 
@@ -43,6 +43,9 @@ window.MAXILLION_SCENE = (() => {
     { art: ART.wreck, x: 0.76, at: 0.7 },
     { art: ART.angler, x: 0.2, at: 0.8, swim: -14, glow: "255,93,143", lamp: [12, 25] },
     { ...jelly, x: 0.86, at: 0.87 },
+    { art: far, x: 0.12, at: 0.12 }, { art: near, x: 0.95, at: 0.15 }, { art: near, x: 0.04, at: 0.29 }, { art: far, x: 0.9, at: 0.33 },
+    { art: ART.shark, x: 0.7, at: 0.4, swim: -22 }, { ...jelly, x: 0.1, at: 0.49 }, { art: ART.squid, x: 0.85, at: 0.52, bob: 1, glow: "201,79,124" },
+    { ...jelly, x: 0.2, at: 0.655 }, { ...jelly, x: 0.12, at: 0.745 }, { ...jelly, x: 0.26, at: 0.925 },
   ];
 
   const FACTS = [
@@ -59,7 +62,7 @@ window.MAXILLION_SCENE = (() => {
     cam.ready = false;
   }
 
-  const step = () => H * 0.85;
+  const step = () => H * 1.5; // How far 100 points sinks
   const targets = () => {
     const line = H * (vw < 760 ? 0.45 : 0.5);
     if (state.mode === "start") return { surface: line, diver: line - 52, bob: 3 };
@@ -69,6 +72,50 @@ window.MAXILLION_SCENE = (() => {
     const room = state.room / S, diver = Math.max(52 / S, Math.min(usual, room - 34));
     return { surface: surface + diver - usual, diver, bob: Math.max(0, Math.min(3, room - diver - 30)) };
   };
+  /* Floating: he glides to a spot, hovers there a few seconds, then picks another. Places are boxes
+     of [left, right, top, bottom] for his top left corner, and a straight line inside one is always clear. */
+  function places(to) {
+    const left = 14 / S, right = W - 82 / S - 24; // Clear of the ruler
+    if (state.mode !== "prompt") {
+      const low = Math.max(52 / S, Math.min(to.diver + 3, state.room / S - 32)), edge = low * S < 72 ? 112 / S : left, beside = state.left / S - 32;
+      if (edge !== left && beside > left) return [[left, beside, 68 / S, Math.max(68 / S, to.diver + 3)]]; // Sideways phones: next to the title
+      return [[edge, Math.max(edge, W - 24 - (edge === left ? 82 / S : edge)), Math.max(52 / S, low - 6), low]];
+    }
+    const low = Math.max(52 / S, state.room / S - 34), wide = low * S >= 66; // Room to pass under the two corner boxes?
+    const high = Math.min(low, Math.max((wide ? 66 : 55) / S, to.surface - state.sunk * step() + 3));
+    const boxes = [wide ? [left, right, high, low] : [112 / S, Math.max(112 / S, W - 112 / S - 24), high, low]];
+    const edge = state.left / S; // On a wide screen he can also float down either side of the question
+    if (edge - 32 > left) boxes.push([left, edge - 32, high, H * 0.6]);
+    if (W - edge + 8 < right) boxes.push([W - edge + 8, right, high, H * 0.6]);
+    return boxes;
+  }
+  const inside = ([x, y], [l, r, a, b]) => x >= l - 1 && x <= r + 1 && y >= a - 1 && y <= b + 1;
+  function float(to, now) {
+    const home = [W / 2 - 12, to.diver];
+    if (["start", "dive"].includes(state.mode) || state.partyOn) { state.moveAt = now + 2.4; return (state.spot = home); }
+    const boxes = places(to), here = [cam.x, cam.y];
+    if (!boxes.some((b) => inside(state.spot, b))) { // The words or the keyboard have moved
+      const [l, r, a, b] = boxes[0];
+      state.spot = [Math.min(r, Math.max(l, state.spot[0])), Math.min(b, Math.max(a, state.spot[1]))];
+    }
+    if (now > state.moveAt) {
+      const open = boxes.filter((b) => inside(here, b)), [l, r, a, b] = (open.length ? open : boxes)[Math.floor(Math.random() * (open.length || 1))];
+      let x = l + Math.random() * (r - l);
+      if (Math.abs(x - cam.x) < (r - l) * 0.3) x = x < (l + r) / 2 ? r - (x - l) * 0.5 : l + (r - x) * 0.5; // Far enough to notice
+      state.spot = [x, a + Math.random() * (b - a)];
+      state.moveAt = now + 4 + Math.random() * 3.5;
+    }
+    return state.spot;
+  }
+  // He leans by sliding rows of pixels sideways, which keeps them square.
+  function leaning(art, x, y, lean) {
+    for (let row = 0, from = 0, at = null; row <= art.height; row++) {
+      const shift = row < art.height ? Math.round(lean * (0.5 - row / art.height) * 2) : null;
+      if (shift === at) continue;
+      if (at !== null) g.drawImage(art, 0, from, art.width, row - from, x + at, y + from, art.width, row - from);
+      from = row; at = shift;
+    }
+  }
   const put = (art, x, y, flip) => {
     x = Math.round(x); y = Math.round(y);
     if (y > H || y + art.height < 0 || x > W || x + art.width < 0) return false;
@@ -238,7 +285,9 @@ window.MAXILLION_SCENE = (() => {
   };
 
   function paint(t) {
-    const surf = cam.surface - cam.sunk * step();
+    const since = state.landed ? t - state.landed.at : 9; // Seconds since the last landing, which jolts everything
+    cam.kick = since < 1.2 && !calm.matches ? Math.exp(-5 * since) * Math.sin(since * 24) * (2 + state.landed.points * 0.05) : 0;
+    const surf = cam.surface - cam.sunk * step() + cam.kick;
     const deep = TOTAL * step();
     const at = (share) => surf + share * deep;
 
@@ -306,7 +355,7 @@ window.MAXILLION_SCENE = (() => {
       const flip = s.swim ? (Math.cos(t / 7 + i) < 0) === s.swim > 0 : false;
       if (s.glow) {
         const lx = s.lamp ? (flip ? s.art.width - s.lamp[0] : s.lamp[0]) : s.art.width / 2;
-        glow(x + lx, y + (s.lamp ? s.lamp[1] : s.art.height * 0.35), s.lamp ? 34 : 46, s.glow, 0.3 + Math.sin(t * 2 + i) * 0.06);
+        glow(x + lx, y + (s.lamp ? s.lamp[1] : s.art.height * 0.35), s.lamp ? 34 : 12 + s.art.width * 0.6, s.glow, 0.3 + Math.sin(t * 2 + i) * 0.06);
       }
       put(s.frames ? s.frames[Math.floor(t * 4 + i) % s.frames.length] : s.art, x, y, flip);
       if (s.art === near || s.art === far) {
@@ -352,10 +401,17 @@ window.MAXILLION_SCENE = (() => {
       }
     }
 
+    // Falling fast: streaks of water rush past.
+    if (cam.speed > 0.08) for (let i = 0; i < 34; i++) {
+      const long = 4 + cam.speed * (10 + rand(i) * 26), y = H - ((rand(i + 5) * (H + 60) + cam.sunk * step() * (1.6 + rand(i + 9))) % (H + 60));
+      g.globalAlpha = Math.min(0.5, cam.speed * 0.6) * (0.4 + rand(i + 2) * 0.6); px("#a9ecff", rand(i + 70) * W, y, 1, long); g.globalAlpha = 1;
+    }
+
     // Maxwell.
     const swimming = state.mode !== "start";
-    let dx = Math.round(mid - 12 + (swimming ? Math.sin(t / 1.7) * 3 : 0));
-    let dy = Math.round(cam.diver + (swimming ? Math.sin(t * 1.3) * cam.bob : Math.round(Math.sin(t * 1.3) * 1.5)));
+    let dx = Math.round(cam.x);
+    let dy = Math.round(cam.y + (swimming ? Math.sin(t * 1.3) * cam.bob : Math.round(Math.sin(t * 1.3) * 1.5)) + cam.kick + cam.speed * 9);
+    cam.feet = dy + 29;
     const age = calm.matches ? 9 : t - state.partyAt, peak = Math.round(cam.diver + 29), party = cam.party > 0.01 ? SHOWS[state.party] : null;
     party?.behind(t, age, Math.round(mid), peak);
     if (party?.stand) { // Eases him into place, and back to swimming afterwards
@@ -364,22 +420,32 @@ window.MAXILLION_SCENE = (() => {
     }
     if (!party) flash.style.opacity = 0;
     if (swimming) glow(dx + 11, dy + 14, 36, "120,220,255", 0.3);
-    if (state.tier && state.mode === "reveal") {
-      const art = ART.tiers[state.tier], a = calm.matches ? 1 : Math.min(1, (t - state.tierAt) / 0.7);
-      const orbit = (1 - a) ** 2 * W * 0.6;
-      const tx = mid + 24 + orbit, ty = (party?.stand ? cam.diver : dy) + 14 - art.height / 2 + Math.sin(t * 2) * 4;
-      glow(tx + art.width / 2, ty + art.height / 2, 30, GLOWS[state.tier], 0.5); put(art, tx, ty);
+    const kick = party?.stand ? party.kicks?.(age) && Math.floor(t * 7) % 2 : swimming && Math.floor(t * (Math.abs(cam.lean) > 1.5 ? 6 : 2.5)) % 2;
+    if (since < 1.6 && !calm.matches) burst(since, dx + 12, dy + 16);
+    const body = ART.diver[t % 4.3 < 0.16 ? 2 : (state.turn ? Math.floor(t * 12) % 2 : kick) ? 1 : 0];
+    if (!state.turn) leaning(body, dx, dy, !swimming || party?.stand || calm.matches ? 0 : cam.lean + Math.sin(t * 1.1) * 1.7);
+    else { // Head first, in quarter turns so the pixels stay square
+      g.save(); g.imageSmoothingEnabled = false; g.translate(dx + 12, dy + 15); g.rotate(state.turn * Math.PI / 2); g.drawImage(body, -Math.round(body.width / 2), -Math.round(body.height / 2)); g.restore();
     }
-    const kick = party?.stand ? party.kicks?.(age) && Math.floor(t * 7) % 2 : swimming && Math.floor(t * 2.5) % 2;
-    put(ART.diver[t % 4.3 < 0.16 ? 2 : kick ? 1 : 0], dx, dy);
     party?.beside?.(t, age, Math.round(mid), peak, dx, dy);
 
-    if (swimming && !party?.stand && !calm.matches && Math.random() < 0.09 + Math.min(0.6, cam.rush * 2)) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
+    if (swimming && !party?.stand && !calm.matches && Math.random() < 0.09 + cam.speed * 0.8) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
     g.lineWidth = 1; g.strokeStyle = "rgba(190,236,255,.85)";
     bubbles = bubbles.filter((b) => b.y > Math.max(-5, surf + 4));
-    for (const b of bubbles) { b.y -= 0.7 + b.r * 0.2 + cam.rush * 60; g.beginPath(); g.arc(Math.round(b.x + Math.sin(t * 3 + b.w) * 2) + 0.5, Math.round(b.y) + 0.5, b.r, 0, 7); g.stroke(); }
+    for (const b of bubbles) { b.y -= (0.7 + b.r * 0.2) * cam.dt * 30 + cam.rush * step(); g.beginPath(); g.arc(Math.round(b.x + Math.sin(t * 3 + b.w) * 2) + 0.5, Math.round(b.y) + 0.5, b.r, 0, 7); g.stroke(); }
 
     drawMarks(surf);
+  }
+  // The landing: a ring, and a splash of the tier's colour that gets bigger with the points.
+  function burst(since, x, y) {
+    const { points, tier } = state.landed, color = GLOWS[tier], fade = Math.max(0, 1 - since / 1.6), out = 1 - Math.exp(-3.2 * since);
+    glow(x, y, 40 + points * 0.7, color, 0.75 * Math.max(0, 1 - since / 0.7));
+    g.lineWidth = 2;
+    for (let i = 0; i < (points >= 60 ? 3 : 1); i++) { const s = since - i * 0.13; if (s <= 0 || s > 0.8) continue; g.strokeStyle = `rgba(${color},${0.85 * (1 - s / 0.8)})`; g.beginPath(); g.ellipse(x, y, 8 + s * (60 + points), 5 + s * (34 + points * 0.6), 0, 0, 7); g.stroke(); }
+    for (let i = 0; i < 10 + points * 0.6; i++) {
+      const a = rand(i + 3) * 6.283, d = out * (20 + rand(i + 8) * (30 + points * 0.7));
+      px(i % 4 ? `rgba(${color},${fade})` : `rgba(255,255,255,${fade})`, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + since * since * 9, i % 3 ? 2 : 1, i % 3 ? 2 : 1);
+    }
   }
   const GLOWS = { plankton: "143,163,196", tooClever: "255,159,67", schooler: "77,227,255", rare: "255,82,82", deepCut: "157,123,255", maxillion: "255,209,102" };
 
@@ -388,7 +454,7 @@ window.MAXILLION_SCENE = (() => {
     m.clearRect(0, 0, vw, vh);
     if (state.mode === "start") return;
     // 0 m sits level with the diver when the dive begins.
-    const eye = (cam.diver + 14) * S;
+    const eye = (cam.diver + 14 + cam.kick) * S;
     const y0 = eye + (surf - cam.surface) * S;
     const metre = (step() * S) / 1000;
     const right = vw - 14;
@@ -402,9 +468,10 @@ window.MAXILLION_SCENE = (() => {
       m.fillRect(right - (big ? 15 : 7), y - 1, big ? 15 : 7, 2);
       if (big && Math.abs(y - eye) > 15) m.fillText(d + "m", right - 21, y);
     }
+    drawGates(eye);
     m.fillStyle = "#ff5d8f"; m.fillText("YOU", right - 26, eye); m.fillRect(right - 22, eye - 1, 22, 2);
     m.beginPath(); m.moveTo(vw, eye - 7); m.lineTo(vw - 10, eye); m.lineTo(vw, eye + 7); m.fill();
-    if (vw < (state.mode === "reveal" ? 900 : 1240)) return;
+    if (vw < 1240) return;
     m.font = "22px VT323, monospace"; m.fillStyle = "rgba(174,205,240,.9)";
     FACTS.forEach(([d, text], i) => {
       const y = y0 + d * metre;
@@ -412,23 +479,54 @@ window.MAXILLION_SCENE = (() => {
       const left = i % 2 === 0;
       m.textAlign = left ? "left" : "right";
       const label = `${text}, ${d.toLocaleString("en-CA")}m`;
+      // Faint while he floats in front of it
+      const wide = m.measureText(label).width + 50, start = left ? 34 : vw - 76 - wide, him = cam.x * S;
+      const apart = Math.max(start - him - 24 * S, him - start - wide, Math.abs(y - (cam.y + 14) * S) - 24 * S);
+      m.globalAlpha = Math.max(0, Math.min(1, apart / 50));
       m.fillText(label, left ? 84 : vw - 124, y);
       m.fillRect(left ? 34 : vw - 116, y, 40, 2);
+      m.globalAlpha = 1;
     });
+  }
+
+  // A line in the water for every tier below where this dive began. Each lights up as he passes it.
+  function drawGates(eye) {
+    const { gates } = state, now = performance.now() / 1000;
+    if (!gates) return;
+    const show = Math.min(1, (now - gates.at) / 0.35) * (gates.gone ? Math.max(0, 1 - (now - gates.gone) / 0.35) : 1);
+    if (!show) return;
+    const left = Math.max(20, vw / 2 - 330), right = Math.min(vw - 78, vw / 2 + 330);
+    m.save();
+    for (const gate of gates.list) {
+      const y = Math.round(eye + ((gates.from + gate.points) / 100 - cam.sunk) * step() * S);
+      if (y <= eye + 3) gate.lit ??= now;
+      if (y < 74 || y > vh + 20) continue;
+      const flash = gate.lit ? Math.max(0, 1 - (now - gate.lit) / 0.7) : 0;
+      m.globalAlpha = show * (gate.lit ? 0.55 + flash * 0.45 : 0.6);
+      m.fillStyle = `rgb(${GLOWS[gate.tier]})`; m.shadowColor = m.fillStyle; m.shadowBlur = flash * 18;
+      const thick = 2 + Math.round(flash * 3);
+      for (let x = left; x < right; x += 12) m.fillRect(x, y - thick / 2, gate.lit ? 12 : 6, thick);
+      m.textAlign = "right"; m.fillText(`${gate.name.toUpperCase()} · ${gate.points}`, right, y - 12);
+    }
+    m.restore();
   }
 
   function frame(now) {
     const t = calm.matches ? 1.2 : now / 1000;
     const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
-    if (!calm.matches && now - last < 30) return requestAnimationFrame(frame);
+    if (!calm.matches && now - last < (state.fall === null ? 30 : 14)) return requestAnimationFrame(frame);
     last = now;
     const to = targets();
-    if (!cam.ready || calm.matches) Object.assign(cam, to, { sunk: state.sunk, ready: true, rush: 0 });
+    if (!cam.ready || calm.matches) Object.assign(cam, to, { sunk: state.sunk, ready: true, rush: 0, speed: 0, x: W / 2 - 12, y: to.diver, lean: 0 }), (state.spot = [cam.x, cam.y]), (state.moveAt = now / 1000 + 1.5);
     else {
       const ease = 1 - Math.exp(-dt * 2.4), before = cam.sunk;
       for (const k of ["surface", "diver", "bob"]) cam[k] += (to[k] - cam[k]) * ease;
-      cam.sunk += (state.sunk - cam.sunk) * ease;
-      cam.rush = Math.abs(cam.sunk - before);
+      const [x, y] = float(to, now / 1000), glide = 1 - Math.exp(-dt * (state.mode === "dive" ? 5 : 2.4));
+      cam.lean += (Math.max(-3.5, Math.min(3.5, (x - cam.x) * 0.09)) - cam.lean) * (1 - Math.exp(-dt * 6));
+      cam.x += (x - cam.x) * glide; cam.y += (y - cam.y) * glide;
+      cam.sunk = state.fall ?? cam.sunk + (state.sunk - cam.sunk) * ease;
+      cam.rush = Math.abs(cam.sunk - before); cam.dt = dt;
+      cam.speed += (Math.min(1, state.fall === null ? 0 : cam.rush / dt * 2.4) - cam.speed) * (1 - Math.exp(-dt * 9));
     }
     const wanted = state.partyOn && state.mode === "reveal" ? 1 : 0;
     if (!wanted) state.partyOn = false;
@@ -446,9 +544,13 @@ window.MAXILLION_SCENE = (() => {
 
   return {
     mode(name) { state.mode = name; },
-    room(px) { state.room = px; }, // How far down the page he may go before the question covers him
-    sink(sunk, animate) { state.sunk = sunk; if (!animate) cam.ready = false; },
-    tier(name) { state.tier = ART.tiers[name] ? name : null; state.tierAt = performance.now() / 1000; },
+    // A dive: begin() sets out the tier lines, fall() is called every frame, land() ends it.
+    begin(points, tiers) { state.landed = null; state.fall = cam.sunk; state.gates = { from: points, at: performance.now() / 1000, list: tiers }; },
+    fall(sunk, turn) { state.fall = sunk; state.turn = turn; },
+    land(points, tier) { const at = performance.now() / 1000; Object.assign(state, { fall: null, turn: 0, landed: { points, tier, at } }); if (state.gates) state.gates.gone = at; },
+    feet() { return [(cam.x + 12) * S, cam.feet * S]; },
+    room(box) { state.room = box.top; state.left = box.left; }, // Where the words are, so he stays out from behind them
+    sink(sunk, animate) { state.sunk = sunk; if (!animate) { cam.ready = false; Object.assign(state, { fall: null, turn: 0, gates: null, landed: null }); } },
     party(name) { state.partyOn = !!name; if (name) { Object.assign(state, { party: name, partyAt: performance.now() / 1000 }); cam.party = 0; } },
     paint(now) { last = now - 100; cam.ready = false; frame(now); },
   };

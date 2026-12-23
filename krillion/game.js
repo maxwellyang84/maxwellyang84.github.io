@@ -126,20 +126,22 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let shownPoints = 0;
   let counting = 0;
+  let falling = 0;
 
-  function sinkTo(points, animate = true) {
+  // After a dive the depth is already there, so only the score is left to count up.
+  function sinkTo(points, animate = true, landed = false) {
     SCENE.sink(points / 100, animate);
     cancelAnimationFrame(counting);
     const from = shownPoints;
     const start = performance.now();
     const paint = (value) => {
       shownPoints = value;
-      $("depth").textContent = metres(Math.round(value));
+      $("depth").textContent = metres(Math.round(landed ? points : value));
       $("score").textContent = Math.round(value);
     };
     if (!animate || calm.matches || from === points) return paint(points);
     const step = (now) => {
-      const t = Math.min(1, (now - start) / 1600);
+      const t = Math.min(1, (now - start) / (landed ? 700 : 1600));
       paint(from + (points - from) * (1 - (1 - t) ** 3));
       if (t < 1) counting = requestAnimationFrame(step);
       else paint(points);
@@ -148,10 +150,11 @@
   }
 
   function drawPips() {
-    const done = dive?.rounds.length ?? 0;
+    // Mid-dive, the answer's tier is still a secret.
+    const done = (dive?.rounds.length ?? 0) - (document.body.dataset.screen === "dive" ? 1 : 0);
     $("pips").innerHTML = GAME.prompts.map((_, i) =>
-      `<i class="${dive?.rounds[i]?.tier ?? (i === done ? "now" : "")}"></i>`).join("");
-    const at = document.body.dataset.screen === "prompt" ? done + 1 : done;
+      `<i class="${i < done ? dive.rounds[i].tier : i === done ? "now" : ""}"></i>`).join("");
+    const at = ["prompt", "dive"].includes(document.body.dataset.screen) ? done + 1 : done;
     $("which").textContent = `${at} of ${TOTAL}`;
   }
 
@@ -166,8 +169,10 @@
 
   function show(name, html) {
     clearInterval(ticking);
+    cancelAnimationFrame(falling);
     document.body.dataset.screen = name;
     SCENE.mode(name === "board" ? "start" : name);
+    SCENE.room({ top: Infinity, left: 0 });
     tag.innerHTML = html;
     drawPips();
   }
@@ -249,7 +254,7 @@
         : { tier: "nothing", answer: guess.value.trim() });
       dive.revealed = true;
       remember();
-      revealScreen();
+      plunge();
     };
     let fixedAt = 0;
     guess.oninput = () => { $("say").textContent = ""; };
@@ -261,6 +266,7 @@
       if (found && !needsFixing(index, guess.value, found.answer)) return finish(found);
       if (found) {
         fixedAt = Date.now();
+        SOUND.play("fix");
         $("say").innerHTML = `<span class="fix">“${esc(guess.value.trim())}” <i aria-hidden="true">→</i> <b>“${esc(found.answer)}”</b><small>submit again to confirm · or edit</small></span>`;
         guess.value = found.answer;
         guess.focus({ preventScroll: true });
@@ -274,7 +280,7 @@
     let lastSecond = 6;
     const panel = tag.querySelector(".panel");
     const tick = () => {
-      SCENE.room(panel.getBoundingClientRect().top); // It moves with the keyboard and with corrections
+      SCENE.room(panel.getBoundingClientRect()); // It moves with the keyboard and with corrections
       const left = Math.max(0, dive.deadline - Date.now());
       const second = Math.ceil(left / 1000);
       $("left").style.width = (left / (GAME.seconds * 10)) + "%";
@@ -291,22 +297,59 @@
     tick();
   }
 
-  function revealScreen(animate = true) {
+  // The dive itself: he falls past a line for each tier, and nobody knows which one until he stops.
+  function plunge() {
+    const round = dive.rounds.at(-1), { points } = TIERS[round.tier], from = score() - points;
+    if (!points || calm.matches) return revealScreen();
+    tag.classList.remove("hurry");
+    show("dive", `<p class="carry">“${esc(round.answer)}”</p>`);
+    const gates = Object.entries(TIERS).filter(([, t]) => t.points).map(([tier, t]) => ({ tier, name: t.name, points: t.points }));
+    SCENE.begin(from, gates);
+    const secs = 1.6 + points * 0.029;
+    SOUND.play("fall", secs);
+    const carry = tag.querySelector(".carry");
+    let gone = 0, last = performance.now(), passed = 0, rate = 1;
+    // A tap or a key hurries it along, but not the one that sent the answer.
+    const hurry = (e) => { if (gone > 0.7 && !e.target.closest?.("nav")) rate = 6; };
+    addEventListener("pointerdown", hurry); addEventListener("keydown", hurry);
+    const fall = (now) => {
+      gone += Math.min(0.25, Math.max(0, now - last) / 1000) * rate; last = now;
+      const p = Math.min(1, gone / secs), q = p ** 1.1;
+      const sunk = points * q ** 3 * (q * (6 * q - 15) + 10); // Slow, then fast, then easing in
+      const turn = Math.min(2, Math.floor(gone / 0.13), Math.floor((secs - gone) / 0.13));
+      SCENE.fall((from + sunk) / 100, Math.max(0, turn));
+      $("depth").textContent = metres(Math.round(from + sunk));
+      const [x, y] = SCENE.feet();
+      carry.style.left = x + "px"; carry.style.top = y + "px";
+      while (gates[passed] && gates[passed].points < points && sunk >= gates[passed].points) SOUND.play("gate", passed++);
+      if (p < 1) { falling = requestAnimationFrame(fall); return; }
+      removeEventListener("pointerdown", hurry); removeEventListener("keydown", hurry);
+      SCENE.land(points, round.tier);
+      revealScreen(true, true);
+    };
+    falling = requestAnimationFrame(fall);
+  }
+
+  function revealScreen(animate = true, landed = false) {
     const round = dive.rounds.at(-1);
     const tier = TIERS[round.tier];
     const last = dive.rounds.length === TOTAL;
     tag.classList.remove("hurry");
     const moment = tier.points && GAME.prompts[dive.rounds.length - 1].moments?.find((m) => round.answer.includes(m.word));
-    SCENE.tier(round.tier);
     SCENE.party(moment?.show);
     show("reveal", `
       <section class="reveal ${round.tier}">
+        ${moment?.show ? "" : window.MAXILLION_SPRITES.mark(round.tier)}
         <h2>${tier.name}</h2>
         <p>${round.answer ? `“${esc(round.answer)}”` : "Out of time"}</p>
         <p>${tier.points ? `<em>+${tier.points} pts</em> · sink ${metres(tier.points)}` : "+0 pts"}</p>
         <p class="note">${moment?.line ?? tier.line}</p>
       </section>
       <div class="next"><button id="on" class="big">${last ? "See results" : "Descend ▼"}</button></div>`);
+    const words = tag.querySelector(".reveal").getBoundingClientRect(), shape = tag.querySelector(".mark")?.getBoundingClientRect().height;
+    const title = document.createRange();
+    title.selectNodeContents(tag.querySelector(".reveal h2"));
+    SCENE.room({ top: words.top - (shape ? shape + 14 : 0), left: title.getBoundingClientRect().left });
     if (animate) SOUND.play(round.tier);
     // A stray second press of Enter shouldn't skip the reveal.
     const shownAt = Date.now();
@@ -317,7 +360,11 @@
       nextPrompt();
     };
     $("on").focus({ preventScroll: true });
-    sinkTo(score(), animate);
+    sinkTo(score(), animate, landed);
+    if (landed) { // The score jumps as the points arrive
+      const box = document.querySelector(".score b");
+      box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump");
+    }
   }
 
   function boardRows(rows) {
