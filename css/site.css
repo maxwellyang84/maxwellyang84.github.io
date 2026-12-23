@@ -3,6 +3,7 @@
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 [hidden] { display: none !important; }
 body { background: #2b343a; color: #eef2ee; font: 24px/1.25 "Jersey 20", "Trebuchet MS", sans-serif; min-height: 100vh; }
+html { touch-action: manipulation; } /* A double tap is a jump, not a zoom */
 html:has(dialog[open]) { overflow: hidden; }
 a { color: var(--lit); text-underline-offset: 4px; }
 a:hover { color: #fff; }
