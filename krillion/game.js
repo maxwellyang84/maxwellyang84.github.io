@@ -77,10 +77,19 @@
     for (const [i, word] of a.words.entries()) {
       const shorter = Math.min(word.length, b.words[i].length);
       const gap = distance(word, b.words[i]);
-      if (gap > (shorter >= 9 ? 2 : shorter >= 5 ? 1 : 0)) return Infinity;
+      // A short word may only have a letter missing or extra: "dijn", or "lov" inside a longer answer.
+      const dropped = word.length !== b.words[i].length && (shorter >= 4 || (shorter >= 3 && Math.min(a.key.length, b.key.length) >= 8));
+      if (gap > (shorter >= 9 ? 2 : shorter >= 5 || dropped ? 1 : 0)) return Infinity;
       total += gap;
     }
     return total <= 2 ? total : Infinity;
+  }
+
+  // Like Krillion, a typo or a nickname is turned into the real answer for the player to confirm.
+  // A song title without its artist is already right, so it goes straight through.
+  function needsFixing(index, text, answer) {
+    const p = GAME.prompts[index], typed = parse(text, p), real = parse(answer, p);
+    return typed.key !== real.key && typed.sorted !== real.sorted && !normalise(answer).startsWith(normalise(text) + " by ");
   }
 
   function findAnswer(index, text) {
@@ -242,11 +251,22 @@
       remember();
       revealScreen();
     };
+    let fixedAt = 0;
+    guess.oninput = () => { $("say").textContent = ""; };
     $("answer").onsubmit = (e) => {
       e.preventDefault();
-      if (!guess.value.trim() || Date.now() >= dive.deadline) return;
+      // The pause stops a double press from locking in a correction nobody has read.
+      if (!guess.value.trim() || Date.now() >= dive.deadline || Date.now() - fixedAt < 350) return;
       const found = findAnswer(index, guess.value);
-      if (found) return finish(found);
+      if (found && !needsFixing(index, guess.value, found.answer)) return finish(found);
+      if (found) {
+        fixedAt = Date.now();
+        $("say").innerHTML = `<span class="fix">“${esc(guess.value.trim())}” <i aria-hidden="true">→</i> <b>“${esc(found.answer)}”</b><small>submit again to confirm · or edit</small></span>`;
+        guess.value = found.answer;
+        guess.focus({ preventScroll: true });
+        guess.setSelectionRange(guess.value.length, guess.value.length);
+        return;
+      }
       SOUND.play("wrong");
       $("say").textContent = `“${guess.value.trim()}”: not on the list. Try again.`;
       guess.select();

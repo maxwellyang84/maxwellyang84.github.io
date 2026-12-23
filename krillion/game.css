@@ -51,7 +51,13 @@ nav a:hover, nav button:hover { color: var(--ink); }
 
 /* ---------- Shared pieces ---------- */
 
-#tag { position: fixed; inset: 0; pointer-events: none; }
+/* Heights in here are % of #tag, never vh: iPhones count vh as if the browser's bars were hidden. */
+#tag { position: fixed; inset: 0; pointer-events: none; container-type: size; }
+/* Questions and reveals are one column, so nothing can overlap. The gap on top (::before) gives way first. */
+:is([data-screen=prompt], [data-screen=reveal]) #tag { display: flex; flex-direction: column; align-items: center; }
+:is([data-screen=prompt], [data-screen=reveal]) #tag::before { content: ""; flex: 0 9999 var(--gap); }
+[data-screen=prompt] #tag { --gap: 51%; bottom: calc(max(64px, 9%) + var(--keyboard)); }
+[data-screen=reveal] #tag { --gap: 56%; bottom: max(76px, 11%); }
 #tag > * { pointer-events: auto; }
 h1, h2, h3 { font-weight: 400; line-height: 1.05; text-wrap: balance; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 7px; }
@@ -76,10 +82,10 @@ button:disabled { opacity: .6; cursor: default; }
 
 /* ---------- Start ---------- */
 
-.title { position: absolute; inset: 5vh 12px auto; text-align: center; }
+.title { position: absolute; inset: 5% 12px auto; text-align: center; }
 h1 { font-size: clamp(52px, 17vw, 138px); line-height: .8; letter-spacing: .03em; text-transform: uppercase; text-shadow: -4px 3px 0 var(--pink), 4px -3px 0 #4de3ffd9, 0 0 32px #4de3ff80; }
 .title p { margin-top: 16px; font-size: clamp(21px, 2.6vw, 28px); text-shadow: 0 2px 0 var(--black), 0 0 8px #0a1c3d; }
-.under { position: absolute; top: 58vh; left: 50%; translate: -50% 0; width: min(560px, 100% - 40px); }
+.under { position: absolute; top: 58%; left: 50%; translate: -50% 0; width: min(560px, 100% - 40px); }
 .under .big { width: 100%; margin-top: 24px; }
 .rules { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 4px; }
 .rules li { padding: 2px 0; text-shadow: 0 2px 0 #06142b; }
@@ -88,34 +94,38 @@ h1 { font-size: clamp(52px, 17vw, 138px); line-height: .8; letter-spacing: .03em
 
 /* ---------- Prompt ---------- */
 
-.panel { position: absolute; top: 47vh; left: 50%; translate: -50% 0; width: min(600px, 100% - 84px); padding: 24px 32px 26px; background: #0e1b32f2; }
+.panel { flex: 0 1 auto; min-height: 0; overflow: hidden; width: min(600px, 100% - 84px); padding: 24px 32px 26px; background: #0e1b32f2; }
 .panel h2 { margin-top: 6px; font-size: clamp(31px, 4vw, 42px); }
 .dock {
-  position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(64px, 9vh) + var(--keyboard)); width: min(680px, 100% - 40px);
+  flex: none; margin-top: auto; padding-top: 14px; width: min(680px, 100% - 40px);
   display: grid; grid-template-columns: 58px 1fr auto; gap: 0 20px; align-items: center;
 }
 #secs { display: grid; place-items: center; height: 58px; border-radius: 50%; font-weight: 400; font-size: 30px; color: var(--cyan); background: repeating-radial-gradient(#0a1a33 0 7px, #14375a 7px 9px); box-shadow: 0 0 0 3px var(--black), 0 0 0 5px #24527a; }
 .clock { grid-column: 2; height: 6px; margin-top: 16px; background: #0a1a33; }
 .clock div { height: 100%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
 .dock #say { grid-column: 1 / -1; margin: 0 0 14px; text-align: center; }
+.fix { display: inline-block; padding: 8px 18px 9px; background: #0b1a30f2; border-radius: 8px; color: var(--soft); line-height: 1.15; }
+.fix i { font-style: normal; color: var(--ink); }
+.fix b { font-weight: 400; color: var(--cyan); }
+.fix small { display: block; margin-top: 4px; font-size: 18px; }
 .hurry #secs { color: var(--pink); }
 .hurry .clock div { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
 .hurry .dock input { box-shadow: 0 0 0 3px var(--black), 0 0 0 6px var(--pink), 0 0 26px #ff5d8f80; }
 
 /* ---------- Reveal ---------- */
 
-.reveal { position: absolute; inset: 50vh 20px auto; text-align: center; text-shadow: 0 2px 0 var(--black), 0 0 12px #061226; }
+.reveal { flex: none; width: 100%; padding: 0 20px; text-align: center; text-shadow: 0 2px 0 var(--black), 0 0 12px #061226; }
 .reveal h2 { color: var(--tier); font-size: clamp(46px, 7vw, 74px); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 4px 0 var(--black), 0 0 24px var(--tier); animation: land .5s steps(6); }
 .reveal p { margin-top: 12px; font-size: 27px; overflow-wrap: anywhere; }
 .reveal em { font-style: normal; color: var(--tier); }
 .reveal .note { font-size: 23px; color: #bfd0ea; }
-.next { position: absolute; left: 0; right: 0; bottom: max(76px, 11vh); }
+.next { flex: none; margin-top: auto; padding-top: 24px; }
 @keyframes land { from { transform: translateY(-46px); opacity: 0; } }
 
 /* ---------- Results and leaderboard ---------- */
 
-.sheet { position: absolute; top: 47vh; bottom: 64px; left: 50%; translate: -50% 0; width: min(620px, 100% - 84px); padding: 22px 30px; background: #0e1b32f5; box-shadow: 0 0 0 3px var(--black), 0 0 0 6px #24527a; overflow-y: auto; scrollbar-color: #2d5583 #0a1528; }
-[data-screen=board] .sheet { top: 57vh; }
+.sheet { position: absolute; top: 47%; bottom: 64px; left: 50%; translate: -50% 0; width: min(620px, 100% - 84px); padding: 22px 30px; background: #0e1b32f5; box-shadow: 0 0 0 3px var(--black), 0 0 0 6px #24527a; overflow-y: auto; scrollbar-color: #2d5583 #0a1528; }
+[data-screen=board] .sheet { top: 57%; }
 .sheet h3 { margin: 24px 0 8px; font-size: 30px; color: var(--cyan); text-transform: uppercase; letter-spacing: .08em; }
 .sheet .final { font-size: clamp(58px, 9vw, 88px); line-height: .95; text-shadow: -3px 2px 0 var(--pink), 3px -2px 0 #4de3ffd9; }
 .sheet .big { margin: 28px auto 14px; width: calc(100% - 12px); }
@@ -164,24 +174,38 @@ noscript { position: fixed; inset: auto 20px 60px; background: var(--panel); pad
   header b { font-size: 26px; }
   header span { font-size: 16px; }
   #pips i { width: 12px; height: 12px; }
-  .panel { padding: 18px 20px 20px; top: 45vh; }
+  .panel { padding: 18px 20px 20px; }
   .panel h2 { font-size: 29px; }
-  .sheet { padding: 18px; }
+  .sheet { padding: 18px; top: 40%; }
+  [data-screen=board] .sheet { top: 50%; }
   .dock { grid-template-columns: 46px 1fr auto; gap: 0 14px; width: calc(100% - 28px); }
   #secs { height: 46px; font-size: 26px; }
   .go { padding: 0 16px; }
   input { font-size: 23px; min-height: 48px; }
   .big { min-height: 50px; font-size: 24px; }
-  .under { top: 49vh; }
+  .under { top: 49%; }
   .under .big { margin-top: 20px; }
   #say { margin-top: 10px; min-height: 25px; }
 }
 /* Short phones: no room for the rules above the bottom links. */
-@media (max-width: 760px) and (max-height: 720px) { .rules { display: none; } }
+@container (max-width: 760px) and (max-height: 720px) {
+  .rules { display: none; }
+  .reveal h2 { font-size: 42px; }
+  .reveal p { margin-top: 9px; font-size: 25px; }
+  .reveal .note { font-size: 22px; }
+}
+/* Less and less room, down to a sideways phone with its keyboard open: the question always stays. */
+@container (max-height: 580px) {
+  .panel { padding: 13px 20px 15px; }
+  .panel h2 { margin-top: 0; font-size: 26px; }
+  .panel .count { display: none; }
+}
+@container (max-height: 370px) { .panel .note { display: none; } .panel h2 { font-size: 24px; } }
+@container (max-height: 330px) { .panel h2 { font-size: 22px; } .fix { padding: 4px 12px 5px; font-size: 18px; } .fix small { margin-top: 1px; font-size: 16px; } .dock #say { margin-bottom: 9px; } }
+@container (max-height: 270px) { .panel { padding: 7px 16px 8px; } .panel h2 { font-size: 21px; } .dock .clock { margin-top: 9px; } .fix { padding-block: 3px; } }
 /* With a phone keyboard open there is only room for the question and the box. */
-@media (max-width: 760px) {
-  .typing .panel { top: auto; bottom: calc(var(--keyboard) + 132px); }
-  .typing .dock { bottom: calc(var(--keyboard) + 14px); }
+@media (max-width: 760px), (max-height: 700px) {
+  .typing[data-screen=prompt] #tag { --gap: 100%; bottom: calc(var(--keyboard) + 14px); }
   .typing[data-screen=end] .sheet { top: 14px; bottom: calc(var(--keyboard) + 14px); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
