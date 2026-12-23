@@ -19,14 +19,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&display=swap">
-<link rel="stylesheet" href="css/site.css?v=4">
+<link rel="stylesheet" href="css/site.css?v=5">
 </head>
 <body>
 <header>
-  <h1>Maxwell Yang</h1>
-  <p>Software developer at Stripe, from Vancouver. <a href="quick.html">Read the quick version</a></p>
+  <div class="top">
+    <h1>Maxwell Yang</h1>
+    <a href="quick.html">Quick version</a>
+  </div>
+  <p>Software developer at Stripe, from Vancouver</p>
 </header>
-<div class="street"><canvas id="view" aria-hidden="true"></canvas></div>
+<div class="street"><canvas id="view" aria-hidden="true"></canvas><p id="hint"></p></div>
 
 <!-- js/street.js turns these into stops. data-x is where each one stands on the street and
      data-view is the stretch to keep in sight while the sprite is stopped there;
@@ -190,7 +193,7 @@
 
 <script src="krillion/sprites.js?v=5"></script>
 <script src="js/team.js?v=2"></script>
-<script src="js/street.js?v=10"></script>
+<script src="js/street.js?v=11"></script>
 <script src="js/wrapped.js"></script>
 <script src="js/films.js"></script>
 </body>
