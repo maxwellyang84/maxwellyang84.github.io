@@ -476,7 +476,7 @@
   function group(name) {
     if (!groups[name]) {
       const box = groups[name] = document.createElement("div");
-      box.setAttribute("role", "group"); box.setAttribute("aria-label", name); box.dataset.name = name;
+      box.setAttribute("role", "group"); box.setAttribute("aria-label", name);
       nav.append(box);
     }
     return groups[name];
@@ -496,15 +496,14 @@
     }
     return stop;
   });
-  const hint = document.createElement("p");
-  hint.className = "soft";
-  hint.textContent = matchMedia("(max-width: 640px), (pointer: coarse)").matches ? "Tap the street to walk, hold to steer, double tap to jump." : "Use the arrow keys, or click the street, to walk. Space to jump.";
-  nav.append(hint);
+  const hint = document.getElementById("hint") ?? document.createElement("p"); // An older copy of the page has no place for it
+  hint.textContent = matchMedia("(max-width: 640px), (pointer: coarse)").matches ? "Tap to walk, hold to steer, double tap to jump" : "Arrow keys or a click to walk, space to jump";
 
   let near = null;
   function show(stop) {
     near = stop;
     for (const s of stops) { s.el.hidden = s !== stop; s.button.setAttribute("aria-pressed", s === stop); }
+    nav.scrollTo({ left: stop.button.offsetLeft - (nav.clientWidth - stop.button.offsetWidth) / 2, behavior: still ? "auto" : "smooth" }); // On phones the names are wider than the screen
   }
 
   /* ---------- Walking ---------- */
@@ -795,6 +794,7 @@
       else me.here += dt;
     } else me.here = 0;
     moveTeam(dt); moveBot(dt); moveArm(dt);
+    if (me.step || me.hop) hint.className = "done";
     if (me.hop) { me.hop = Math.max(0, me.hop + me.rise * dt); me.rise -= .16 * dt; }
     me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7 - me.hop;
     if (me.x > EDGE) dive();
