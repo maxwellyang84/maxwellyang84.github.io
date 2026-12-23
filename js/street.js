@@ -1,11 +1,11 @@
 /* The rainy street on the homepage. It is drawn once, small, in code; then a slice of it
    is copied to the page each frame and scaled up. Walking right goes back in time. */
 {
-  const W = 1540;     // length of the street
+  const W = 1780;     // length of the street
   const H = 150;      // height of the view
   const G = 116;      // where the ground starts
-  const PIER = 1362;  // where the street meets the water
-  const EDGE = 1416;  // end of the pier
+  const PIER = 1602;  // where the street meets the water
+  const EDGE = 1656;  // end of the pier
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
@@ -16,8 +16,9 @@
 
   const [world, g] = make(W, G);
   const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "101111111111101", A: "111101111101101", V: "101101101101010" };
-  const write = (t, x, y, c, s = 1) => [...t].forEach((ch, i) => [...GLYPH[ch]].forEach((b, n) => b === "1" && r(c, x + (i * 4 + n % 3) * s, y + Math.floor(n / 3) * s, s, s)));
+  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", " ": "000000000000000" };
+  const wide = (ch) => GLYPH[ch].length / 5; // Every letter is five pixels tall
+  const write = (t, x, y, c, s = 1) => { for (const ch of t) { [...GLYPH[ch]].forEach((b, n) => b === "1" && r(c, x + n % wide(ch) * s, y + Math.floor(n / wide(ch)) * s, s, s)); x += (wide(ch) + 1) * s; } };
   const fir = (x, h) => {
     r("#3a2f2c", x - 1, G - 6, 3, 6);
     for (let i = 0; i < h; i++) { const w = 1 + Math.floor((i % 9) * .55 + i * .17); r("#2f5146", x - w, G - 5 - h + i, w * 2 + 1, 1); r("#3f6a59", x - w, G - 5 - h + i, w, 1); }
@@ -28,13 +29,101 @@
   };
   const pane = (x, y, on, w = 8, h = 7) => { r(on ? "#ffdf9a" : "#7f97a8", x, y, w, h); r(on ? "#f0b965" : "#6b8394", x, y + h - 2, w, 2); };
 
-  // Stripe, late in the day with most lights on
-  fir(20, 44); fir(38, 58);
-  r("#46546a", 62, 24, 108, 92); r("#566681", 62, 24, 4, 92); r("#37445a", 160, 24, 10, 92); r("#2c374a", 60, 21, 112, 4);
-  for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) { const on = rnd() > .4; pane(70 + x * 11, 31 + y * 11, on); if (on && rnd() > .6) r("#4d4335", 72 + x * 11, 34 + y * 11, 2, 4); }
-  r("#2c374a", 76, 97, 80, 3); r("#ffe9b8", 96, 100, 40, 16); r("#46546a", 115, 100, 2, 16); r("#d59c56", 96, 113, 40, 3); r("#6d5a3c", 102, 108, 8, 5);
-  r("#2c374a", 88, 8, 56, 14); write("STRIPE", 92, 10, "#ffffff", 2);
+  // A real logo on a small signboard. Its soft edges are what keep it readable at this size.
+  const sign = (src, x, y, w, h, board, edge) => {
+    r(edge, x, y, w + 8, h + 5); r(board, x, y, w + 8, h + 4);
+    const at = g.getTransform(), img = new Image();
+    img.onload = () => {
+      const [c, cg] = make(w, h);
+      cg.drawImage(img, 0, 0, w, h);
+      const px = cg.getImageData(0, 0, w, h);
+      for (let i = 3; i < px.data.length; i += 4) px.data[i] = (px.data[i] - 75) * 1.9; // Firmer edges, still a little soft
+      cg.putImageData(px, 0, 0);
+      g.save(); g.setTransform(at); g.drawImage(c, x + 4, y + 2); g.restore();
+    };
+    img.src = src;
+  };
+  const palm = (x, h) => {
+    const top = G - h;
+    for (let i = 0; i < h; i++) r(i % 4 ? "#8a7358" : "#6d5a45", x + Math.round(i / h * i / h * 3), G - 1 - i, 2, 1);
+    for (const side of [-1, 1]) [[1, 0, .1], [.85, 4, .1], [.5, 6, .12], [.75, -2, .16]].forEach(([out, lift, fall], n) => {
+      for (let i = 0; i < 12; i++) r(n % 2 ? "#3a6347" : "#557f57", Math.round(x + 3 + side * i * out), Math.round(top - lift * Math.min(1, i / 4) + i * i * fall), 2, 2 + Math.floor(i / 5));
+    });
+  };
 
+  // A sign gantry at the start of each part of the street
+  const gate = (text, x) => {
+    const w = [...text].reduce((sum, ch) => sum + (wide(ch) + 1) * 2, 8);
+    for (const p of [x + 3, x + w - 6]) { r("#59656b", p, 15, 3, G - 15); r("#7d898e", p, 15, 1, G - 15); r("#454f54", p - 1, G - 4, 5, 4); }
+    r("#eef2ee", x, 19, w, 18); r("#24654a", x + 1, 20, w - 2, 16); write(text, x + 5, 23, "#ffffff", 2);
+  };
+  gate("FULL TIME", 4); gate("INTERNSHIPS", 322); gate("SCHOOL", 826);
+
+  g.translate(50, 0);
+
+  // Stripe, after its headquarters at Oyster Point: a white grid on columns, a dark atrium,
+  // and a glass tower with a leaning frame
+  palm(22, 50); palm(44, 64);
+  const glass = (x, y, w, h, on) => { // Lit rooms have a ceiling light and desks; dark ones reflect the sky
+    r(on ? "#ffdc95" : "#84a7ba", x, y, w, h);
+    if (on) { r("#fff1c9", x, y + 1, w, 1); r("#edbb6d", x, y + h - 3, w, 3); }
+    else for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if ((x + j + y + i) % 17 < 5) r("#a3c1ce", x + j, y + i, 1, 1);
+    r(on ? "#c9955a" : "#5f8195", x, y, w, 1);
+  };
+  const louvre = (x, y, w, h) => { r("#98a2a6", x, y, w, h); for (let i = 1; i < w; i += 3) r("#88939a", x + i, y + 1, 1, h - 1); r("#b4bcbf", x, y, w, 1); };
+  const shrub = (x, w) => { r("#3f6a4a", x, G - 6, w, 4); r("#3f6a4a", x + 1, G - 8, w - 3, 2); r("#5d8a5b", x + 1, G - 7, 3, 2); r("#5d8a5b", x + w - 5, G - 6, 3, 1); r("#8b857a", x - 1, G - 3, w + 2, 3); r("#a8a297", x - 1, G - 3, w + 2, 1); };
+  const person = (x, y, c) => { r("#3b2f2a", x, y, 2, 2); r(c, x, y + 2, 2, 4); };
+  louvre(68, 31, 45, 4); louvre(136, 16, 30, 5);
+
+  // The white grid, two storeys to a frame
+  r("#eef1f1", 62, 35, 57, 58);
+  ["00110", "11100", "00011", "11110"].forEach((lights, floor) => {
+    const y = 38 + floor * 13 + (floor > 1 ? 2 : 0);
+    [...lights].forEach((on, bay) => { const x = 64 + bay * 11; glass(x, y, 9, 12, on === "1"); r(on === "1" ? "#d6a562" : "#6c8fa3", x + 4, y + 1, 1, 11); });
+  });
+  for (let bay = 0; bay < 5; bay++) for (const y of [50, 78]) r("#7d929e", 64 + bay * 11, y, 9, 1);
+  for (let i = 0; i < 6; i++) r("#cdd5d8", 63 + i * 11, 38, 1, 53);
+  r("#ffffff", 62, 35, 57, 1); r("#cdd5d8", 62, 64, 57, 1); r("#b9c3c8", 62, 92, 57, 1);
+  person(88, 44, "#5a6f9c"); person(67, 57, "#a8584a"); person(101, 72, "#5f7d56"); person(78, 85, "#6b5b8c");
+
+  // The lobby behind its columns, violet at one end
+  r("#ffdf9a", 62, 93, 57, 23); r("#5a4a3c", 62, 93, 57, 3); for (let x = 63; x < 98; x += 3) r("#8a6a48", x, 94, 2, 2);
+  r("#c4905a", 64, 99, 13, 14); for (let x = 65; x < 77; x += 3) r("#a87545", x, 99, 1, 14);
+  r("#b9a5f5", 98, 96, 21, 20); r("#d8ccff", 98, 96, 21, 4); r("#8f78dc", 98, 112, 21, 4); r("#dba765", 62, 113, 36, 3);
+  for (const x of [82, 90]) { r("#5a4a3c", x, 96, 1, 3); r("#fffbe6", x - 1, 99, 3, 2); }
+  r("#7a5a3c", 81, 108, 12, 6); r("#9a7550", 80, 107, 14, 1); person(86, 101, "#4a5f8c"); person(104, 108, "#4b3f78"); person(113, 107, "#6a4b6e");
+  for (const x of [62, 79, 97, 117]) { r("#f6f8f8", x, 93, 2, 23); r("#c5ced2", x + 1, 93, 1, 23); }
+  shrub(66, 11); shrub(101, 13);
+
+  // The atrium, with the stairs that run up the middle of the building
+  r("#343941", 119, 39, 13, 77); r("#4c525c", 119, 39, 13, 1); r("#ffd98f", 121, 42, 9, 56); r("#fff1c9", 121, 42, 9, 2);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) { const x = i % 2 ? 128 - j : 122 + j, y = 96 - i * 12 - j; r("#e2b878", x, y - 3, 1, 1); r("#a06f42", x, y, 1, 2); } // Stairs, one flight to a floor
+  for (let y = 49; y < 98; y += 12) r("#c08f56", 121, y, 9, 1);
+  r("#ffe9b8", 121, 101, 9, 15); r("#343941", 125, 101, 1, 15);
+
+  // The glass tower and its leaning frame
+  r("#6a8da1", 131, 22, 27, 72);
+  ["00000", "00110", "00000", "11111", "11100", "00000", "11111", "00111"].forEach((lights, floor) => {
+    [...lights].forEach((on, col) => glass(132 + col * 5, 22 + floor * 9, 5, 8, on === "1"));
+  });
+  for (let col = 1; col < 5; col++) for (let y = 23; y < 94; y++) { g.fillStyle = "rgba(70,90,104,.28)"; g.fillRect(131 + col * 5, y, 1, 1); }
+  person(141, 51, "#5a6f9c"); person(136, 78, "#a8584a"); person(149, 78, "#5f7d56");
+  const lean = (y) => Math.round(158 - (y - 22) / 11);
+  for (let y = 22; y < 94; y++) { r("#8e939d", lean(y), y, 172 - lean(y), 1); r("#b9bdc5", lean(y), y, 1, 1); }
+  r("#70757f", 170, 22, 2, 72);
+  [26, 49, 72].forEach((top, n) => {
+    for (let y = top; y < top + 19; y++) { const on = n > 0; r(y === top ? "#565b65" : on ? (y > top + 15 ? "#edbb6d" : "#ffdc95") : y < top + 7 ? "#a3c1ce" : "#84a7ba", lean(y) + 3, y, 168 - lean(y) - 3, 1); }
+    r("#8e939d", 163, top, 1, 19); r("#b9bdc5", lean(top + 19) + 2, top + 19, 167 - lean(top + 19), 1);
+  });
+  r("#ffffff", 131, 21, 41, 1);
+
+  // Its stone base, with a cafe
+  r("#c3a288", 131, 94, 41, 22); for (let row = 0; row < 5; row++) for (let i = 0; i < 6; i++) r("#b3917a", 131 + i * 8 + (row % 2) * 4 - (i === 5 && row % 2 ? 4 : 0), 97 + row * 4, 1, 4);
+  for (let y = 100; y < G; y += 4) r("#b3917a", 131, y, 41, 1); r("#f6f8f8", 131, 94, 41, 2); r("#b9c3c8", 131, 96, 41, 1);
+  r("#4a4f58", 133, 99, 17, 17); r("#ffdc95", 134, 100, 15, 15); r("#fff1c9", 134, 100, 15, 2); r("#edbb6d", 134, 111, 15, 4); r("#4a4f58", 141, 100, 1, 15); person(137, 106, "#a8584a");
+  r("#4a4f58", 158, 101, 9, 15); r("#84a7ba", 159, 102, 7, 14); r("#a3c1ce", 159, 102, 7, 4); r("#4a4f58", 162, 102, 1, 14);
+
+  sign("images/stripe.svg", 71, 13, 31, 13, "#635bff", "#4a43cf");
   // A billboard of a payment form, made of Elements
   r("#2a3237", 189, 96, 3, 20); r("#2a3237", 225, 96, 3, 20); r("#2a3237", 180, 45, 57, 53); r("#f7f9fa", 182, 47, 53, 49);
   r("#1fd36b", 186, 51, 21, 8); r("#0d5b30", 190, 54, 13, 2); r("#14181a", 210, 51, 21, 8); r("#ffffff", 214, 54, 13, 2);
@@ -43,13 +132,16 @@
   r("#635bff", 186, 85, 45, 8); r("#ffffff", 202, 88, 13, 2);
   lamp(248);
 
+  g.translate(120, 0);
+
   // Toronto: the CN Tower, a smaller office and a streetcar
   for (let y = 40; y < G; y++) { const w = 3 + Math.floor((y - 40) / 17); r("#a7aeae", 300 - w, y, w * 2, 1); r("#c3c9c8", 300 - w, y, Math.ceil(w / 2), 1); r("#858d8e", 300 + Math.floor(w / 2), y, Math.ceil(w / 2), 1); }
   r("#c3c9c8", 299, 2, 1, 14); r("#c3c9c8", 298, 14, 4, 18); r("#d0453b", 299, 2, 1, 3);
   r("#d9dddb", 293, 30, 14, 3); r("#5d6a70", 290, 33, 20, 3); r("#ffdf9a", 291, 34, 18, 1); r("#d9dddb", 289, 36, 22, 3); r("#a7aeae", 291, 39, 18, 2); r("#858d8e", 294, 41, 12, 2);
   r("#6b5a56", 332, 48, 82, 68); r("#7d6a65", 332, 48, 4, 68); r("#574843", 406, 48, 8, 68); r("#453835", 330, 45, 86, 4);
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { pane(341 + x * 11, 55 + y * 12, rnd() > .35, 7, 8); r("#8e7a74", 340 + x * 11, 63 + y * 12, 9, 1); }
-  r("#2c374a", 346, 90, 54, 9); write("STRIPE", 362, 92, "#ffffff"); r("#ffe9b8", 356, 101, 34, 15); r("#6b5a56", 372, 101, 2, 15); r("#d59c56", 356, 113, 34, 3);
+  r("#453835", 359, 37, 2, 8); r("#453835", 385, 37, 2, 8); sign("images/stripe.svg", 353, 20, 31, 13, "#635bff", "#4a43cf");
+  r("#453835", 350, 95, 46, 3); r("#ffe9b8", 356, 98, 34, 18); r("#6b5a56", 372, 98, 2, 18); r("#d59c56", 356, 113, 34, 3);
   r("#c23a32", 258, 94, 66, 18); r("#93291f", 258, 107, 66, 5); r("#eef2ee", 258, 104, 66, 2); r("#93291f", 260, 91, 62, 3); r("#2a3237", 290, 84, 1, 7); r("#2a3237", 284, 83, 13, 1);
   for (let i = 0; i < 6; i++) r("#ffe6a8", 262 + i * 10, 96, 7, 6); r("#ffe9b8", 321, 106, 3, 2); r("#1b1f22", 266, 112, 10, 4); r("#1b1f22", 306, 112, 10, 4);
   fir(432, 48); fir(448, 34);
@@ -58,10 +150,10 @@
   r("#3f6468", 474, 28, 108, 88); r("#4f7a7e", 474, 28, 4, 88); r("#325154", 573, 28, 9, 88); r("#2a4447", 472, 25, 112, 4);
   [2, 3, 3, 5, 4, 6, 5, 6].forEach((bar, x) => { for (let y = 0; y < 6; y++) pane(483 + x * 11, 35 + y * 10, 6 - y <= bar, 9, 8); });
   r("#2a4447", 488, 97, 80, 3); r("#ffe9b8", 508, 100, 40, 16); r("#3f6468", 527, 100, 2, 16); r("#d59c56", 508, 113, 40, 3); r("#5a7d4c", 512, 107, 5, 6);
-  r("#2a4447", 500, 12, 56, 14); write("VISIER", 504, 14, "#ffffff", 2);
+  sign("images/visier.svg", 503, 11, 40, 9, "#fdf8f3", "#c9c2ba");
   fir(600, 54); fir(616, 38); lamp(632);
 
-  g.translate(400, 0); // Everything from here on is older, and 400 further along.
+  g.translate(470, 0);
 
   // greenEats, the corner grocery
   r("#8b5444", 252, 62, 96, 54); r("#774437", 340, 62, 8, 54); for (let y = 0; y < 18; y++) for (let x = 0; x < 12; x++) if (rnd() > .72) r("#9c6352", 253 + x * 7 + (y % 2) * 3, 63 + y * 3, 5, 2);
@@ -104,12 +196,21 @@
   /* ---------- The stops ---------- */
 
   const nav = document.getElementById("stops");
+  const groups = {};
+  function group(name) {
+    if (!groups[name]) {
+      const box = groups[name] = document.createElement("div");
+      box.setAttribute("role", "group"); box.setAttribute("aria-label", name); box.dataset.name = name;
+      nav.append(box);
+    }
+    return groups[name];
+  }
   const stops = [...document.querySelectorAll("main section")].map((el) => {
-    const stop = { el, x: +el.dataset.x, button: document.createElement("button") };
+    const stop = { el, x: +el.dataset.x, view: el.dataset.view.split(",").map(Number), button: document.createElement("button") };
     stop.button.type = "button";
     stop.button.textContent = el.dataset.name;
     stop.button.addEventListener("click", () => { me.to = stop.x + 34; show(stop); });
-    nav.append(stop.button);
+    group(el.dataset.group).append(stop.button);
     const img = el.querySelector("img[data-snap]");
     if (img) {
       const [x, y] = img.dataset.snap.split(",");
@@ -143,8 +244,22 @@
   addEventListener("resize", fit);
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
-  const me = { x: 150, to: 150, y: 0, dir: 1, step: 0, dive: 0 };
-  const camera = () => Math.round(Math.max(0, Math.min(W - view.width, me.x - view.width / 2)));
+  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0 };
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+
+  // The camera follows the sprite, then slides over to fit the whole section in once it stops
+  let cam = 0, slide = 0;
+  function aim(dt) {
+    const w = view.width, follow = clamp(me.x - w / 2, 0, W - w);
+    let goal = follow;
+    if (!me.step) {
+      const [from, to] = near.view, spare = Math.min(6, (w - to + from) / 2);
+      if (spare >= 0) goal = clamp(goal, to + spare - w, from - spare);
+      goal = clamp(clamp(goal, me.x + 16 - w, me.x - 16), 0, W - w); // But never lose the sprite
+    }
+    if (!me.dive) slide += (goal - follow - slide) * (still ? 1 : Math.min(1, .1 * dt));
+    cam = Math.round(clamp(follow + slide, 0, W - w));
+  }
   const drops = Array.from({ length: 150 }, () => [Math.random() * 900, Math.random() * H, 3 + Math.random() * 3]);
   const KEYS = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
   const held = new Set();
@@ -190,7 +305,8 @@
   function frame(t) {
     const dt = Math.min(3, (t - last) / 16.7 || 1); last = t;
     if (!move(dt)) return;
-    const cam = camera(), w = view.width;
+    aim(dt);
+    const w = view.width;
     v.fillStyle = "#a9bac0"; v.fillRect(0, 0, w, H); v.fillStyle = "#b7c6ca"; v.fillRect(0, 22, w, 40);
     v.drawImage(hills, -Math.round(cam / 2), 0); v.drawImage(world, -cam, 0);
 
@@ -225,12 +341,12 @@
   }
 
   view.addEventListener("click", (e) => {
-    const x = camera() + e.offsetX / scale, y = e.offsetY / scale;
+    const x = cam + e.offsetX / scale, y = e.offsetY / scale;
     const onMe = Math.abs(x - me.x) < 14 && y > G - 27 && y < G + 8;
     if (onMe) dive(); // Into the nearest puddle, and the game
     else me.to = x;
   });
-  addEventListener("keydown", (e) => { if (KEYS[e.key] && !document.querySelector("dialog[open]") &&!e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.key); e.preventDefault(); } });
+  addEventListener("keydown", (e) => { if (KEYS[e.key] && !document.querySelector("dialog[open]") && !e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.key); e.preventDefault(); } });
   addEventListener("keyup", (e) => held.delete(e.key));
   addEventListener("blur", () => held.clear());
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // Coming back from the game
