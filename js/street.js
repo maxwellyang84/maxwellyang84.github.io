@@ -698,7 +698,7 @@
     moveTeam(dt); moveBot(dt); moveArm(dt);
     me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7;
     if (me.x > EDGE) dive();
-    const closest = closestTo(me.x);
+    const closest = closestTo(me.to); // Where he is headed, not what he passes on the way
     if (closest !== near && (push || Math.abs(me.to - me.x) < 60)) show(closest);
     return true;
   }
