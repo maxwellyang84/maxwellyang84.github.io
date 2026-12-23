@@ -3,6 +3,7 @@
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 [hidden] { display: none !important; }
 body { background: #2b343a; color: #eef2ee; font: 24px/1.25 "Jersey 20", "Trebuchet MS", sans-serif; min-height: 100vh; }
+html:has(dialog[open]) { overflow: hidden; }
 a { color: var(--lit); text-underline-offset: 4px; }
 a:hover { color: #fff; }
 :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px; }
@@ -15,8 +16,10 @@ header p { margin-top: 6px; }
 .street { position: relative; height: 54vh; min-height: 300px; overflow: hidden; background: var(--sky); margin-top: -1px; }
 .street canvas { display: block; position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
 
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 16px var(--edge) 0; }
-nav p { margin-left: 12px; }
+nav { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px; padding: 14px var(--edge) 0; }
+nav div { position: relative; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 34px; }
+nav div::before { content: attr(data-name); position: absolute; top: 0; left: 0; white-space: nowrap; color: #8fd3b0; }
+nav p { padding-bottom: 8px; }
 button { font: inherit; color: inherit; background: #3d484f; border: 0; border-radius: 0; min-height: 44px; padding: 6px 16px 9px; cursor: pointer; box-shadow: inset 0 -4px #1c2226; }
 button:hover { background: #4b585f; }
 button[aria-pressed=true] { background: #eef2ee; color: #1c2226; box-shadow: inset 0 -4px var(--sky); }
@@ -25,6 +28,7 @@ main { min-height: 236px; }
 section { display: grid; grid-template-columns: 150px minmax(0, 40em); gap: 24px; align-items: start; padding: 20px var(--edge) 24px; }
 section img { width: 150px; aspect-ratio: 1; object-fit: cover; }
 section img[data-snap] { image-rendering: pixelated; }
+section .logo { object-fit: contain; background: #fdf8f3; padding: 14px; }
 h2 { font-size: 32px; line-height: 1.1; margin-bottom: 6px; }
 section p + p { margin-top: 6px; }
 section a { display: inline-block; padding: 8px 0; }
@@ -72,18 +76,50 @@ h3 { font-size: 24px; line-height: 1.2; background: #ffcc99; color: #8f3500; pad
 .counter b { font-weight: 400; font-size: 44px; line-height: 1; padding: 4px 9px 8px; color: #fff; background: linear-gradient(#14181a 50%, #323a3e 50%); }
 .genre { font-size: 44px; line-height: 1; padding: 4px 0; }
 
+/* ---------- The cinema behind the Letterboxd link ---------- */
+
+#cinema { background-color: #3d0a14; background-position: top; }
+.house { position: relative; max-width: 900px; margin: 0 auto; background: #17141c; color: #f4ead6; border: 4px solid #0b090e; padding: 20px 24px 24px; }
+#exit { position: absolute; right: 12px; top: 12px; z-index: 1; }
+.marquee { width: fit-content; max-width: 100%; margin: 0 auto 24px; padding: 12px; background: repeating-conic-gradient(#ffd34d 0 25%, #8a4f14 0 50%) 0 0 / 24px 24px; animation: bulbs 1.2s steps(1) infinite; }
+@keyframes bulbs { 50% { background-position: 12px 0; } }
+.marquee div { background: #fdf6e3; color: #17141c; text-align: center; padding: 10px 28px 14px; }
+.marquee h2 { font-size: clamp(36px, 6vw, 60px); line-height: 1; margin-bottom: 4px; }
+.house h3 { background: none; color: #ffd34d; padding: 0; font-size: 28px; }
+.house ol { list-style: none; padding: 0; }
+.posters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
+.posters li { line-height: 1.05; text-align: center; }
+.posters canvas { display: block; width: 100%; image-rendering: pixelated; border: 6px solid #c9962f; margin-bottom: 8px; }
+.posters span { display: block; color: #a99fb5; margin-top: 2px; }
+.lobby { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; }
+.ratings { display: flex; align-items: end; gap: 4px; height: 210px; }
+.ratings li { flex: 1; text-align: center; font-size: 20px; line-height: 1.2; }
+.ratings i { display: block; font-style: normal; color: #a99fb5; font-size: 18px; }
+.ratings i::after { content: ""; display: block; height: var(--h); background: #2fbf62; margin-top: 2px; }
+.ticket { display: grid; grid-template-columns: 74px minmax(0, 1fr); background: #f2c76b; color: #2a1608; margin-bottom: 12px; }
+.ticket b { font-weight: 400; font-size: 40px; display: grid; place-items: center; border-right: 4px dashed #17141c; }
+.ticket > div { padding: 8px 14px 12px; }
+h4 { font-weight: 400; font-size: 26px; line-height: 1.1; }
+.house a { display: inline-block; padding: 12px 0 4px; }
+.asof { color: #a99fb5; font-size: 20px; }
+
 @media (max-width: 700px) {
   dialog { padding: 0; }
   .page { grid-template-columns: minmax(0, 1fr); border-width: 0; }
   .friends { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .stats { grid-template-columns: minmax(0, 1fr); }
+  .stats, .lobby { grid-template-columns: minmax(0, 1fr); }
+  .house { border-width: 0; padding: 68px 16px 24px; }
+  .marquee div { padding: 10px 14px 14px; }
+  .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   body { font-size: 21px; }
   .street { height: 42vh; }
-  nav button { padding: 6px 12px 9px; }
-  nav p { margin-left: 0; }
+  nav button { padding: 6px 10px 9px; }
+  nav { gap: 10px 18px; }
+  nav p { padding: 0; }
+  section .logo { padding: 8px; }
   section { grid-template-columns: 84px minmax(0, 1fr); gap: 16px; }
   section img { width: 84px; }
 }
-@media (prefers-reduced-motion: reduce) { .online, .playing .bars i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .online, .playing .bars i, .marquee { animation: none; } }
