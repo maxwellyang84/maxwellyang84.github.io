@@ -387,14 +387,22 @@
   function drawBoard(slot, rows) {
     const mine = first ?? dive, me = (r) => mine?.saved && BOARD.same(r.name, mine.name);
     const long = rows.length > LONG;
+    // Each row opens to show that person's answers, but only for someone who has finished: they give the game away.
+    const done = mine?.rounds.length === TOTAL;
+    const entered = (r) => r.answers.split("|").slice(0, TOTAL).map((answer, i) => {
+      const tier = Object.keys(TIERS).find((t) => TIERS[t].code === r.dive[i]) ?? "nothing";
+      return `<li><span>${esc(GAME.prompts[i].prompt)}</span><i class="emoji">${TIERS[tier].emoji}</i><b>${answer ? esc(answer) : "Nothing landed"}</b><em class="${tier}">${TIERS[tier].points}</em></li>`;
+    }).join("");
     let rank = 0;
     const lines = rows.map((r, i) => {
       if (!i || r.score !== rows[i - 1].score) rank = i + 1;
       if (long && !unfolded && i >= TOP && !me(r)) return "";
-      return `<li class="${me(r) ? "me" : ""}${long && !unfolded && i > TOP ? " gap" : ""}"><b>${rank}</b><span>${esc(r.name)}</span>
-        <em>${esc(r.score)}</em><i class="dive">${emojis(r.dive)}</i></li>`;
+      const row = `<b>${rank}</b><span>${esc(r.name)}</span><em>${esc(r.score)}</em><i class="dive">${emojis(r.dive)}</i>`;
+      return `<li class="${me(r) ? "me" : ""}${long && !unfolded && i > TOP ? " gap" : ""}">${done && r.answers
+        ? `<details name="divers"><summary class="row">${row}</summary><ul class="entered">${entered(r)}</ul></details>` : `<div class="row">${row}</div>`}</li>`;
     });
-    slot.innerHTML = `<ol class="board">${lines.join("")}</ol>${long
+    const secret = rows.some((r) => r.answers) ? `<p class="note">${done ? "Tap a name to see their answers." : "Finish your dive to see everyone's answers."}</p>` : "";
+    slot.innerHTML = `${secret}<ol class="board">${lines.join("")}</ol>${long
       ? `<button type="button" class="link fold" aria-expanded="${unfolded}">${unfolded ? "Show less ▲" : `Show all ${rows.length} ▼`}</button>` : ""}`;
     if (!long) return;
     slot.querySelector(".fold").onclick = () => {
@@ -407,11 +415,11 @@
   }
 
   // What everyone said to each question, most popular first, at the top of its dropdown.
-  async function fillSaid() {
+  function fillSaid(rows) {
     const boxes = [...tag.querySelectorAll(".recap .said")];
     if (!boxes.length) return;
-    const everyone = await BOARD.said(GAME.edition);
-    if (!everyone?.length || !boxes[0].isConnected) return;
+    const everyone = rows.filter((r) => r.answers).map((r) => r.answers.split("|"));
+    if (!everyone.length) return;
     $("hint").textContent = "Tap a question to see what everyone said, and every answer.";
     boxes.forEach((box, i) => {
       const counts = new Map();
@@ -427,12 +435,12 @@
   }
 
   async function fillBoard() {
-    fillSaid();
     const slot = $("board");
     slot.innerHTML = `<p class="note">Loading scores…</p>`;
     try {
       const rows = await BOARD.list(GAME.edition);
       if (!slot.isConnected) return;
+      fillSaid(rows);
       if (rows.length) drawBoard(slot, rows);
       else slot.innerHTML = `<p class="note">Nobody has dived yet. The top spot is free.</p>`;
     } catch {

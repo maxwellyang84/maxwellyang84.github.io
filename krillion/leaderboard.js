@@ -35,22 +35,12 @@ window.MAXILLION_BOARD = (() => {
   async function list(edition) {
     if (!shared) return readLocal(edition).sort((a, b) => b.score - a.score);
     const query = new URLSearchParams({
-      select: "name,score,dive",
+      select: "name,score,dive,answers",
       edition: "eq." + edition,
       order: "score.desc,created_at.asc",
       limit: "500",
     });
     return (await request(table + "?" + query)).json();
-  }
-
-  // What everyone answered: one list per diver. Null if the database has no column for it (see SETUP.md).
-  async function said(edition) {
-    let rows;
-    if (!shared) rows = readLocal(edition);
-    else try {
-      rows = await (await request(table + "?" + new URLSearchParams({ select: "answers", edition: "eq." + edition, answers: "not.is.null", limit: "500" }))).json();
-    } catch { return null; }
-    return rows.filter((r) => r.answers).map((r) => r.answers.split("|"));
   }
 
   async function save(edition, name, score, dive, answers) {
@@ -67,5 +57,5 @@ window.MAXILLION_BOARD = (() => {
     }
   }
 
-  return { shared, list, said, save, same, NameTaken };
+  return { shared, list, save, same, NameTaken };
 })();
