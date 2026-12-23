@@ -14,7 +14,7 @@ h1 { font-size: clamp(40px, 5vw, 60px); line-height: 1; }
 header p { margin-top: 6px; }
 
 .street { position: relative; height: 54vh; min-height: 300px; overflow: hidden; background: var(--sky); margin-top: -1px; }
-.street canvas { display: block; position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
+.street canvas { display: block; position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 nav { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px; padding: 14px var(--edge) 0; }
 nav div { position: relative; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 34px; }
