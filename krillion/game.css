@@ -185,6 +185,11 @@ h1 { font-size: clamp(52px, 17vw, 138px); line-height: .8; letter-spacing: .03em
 
 /* Every answer to one question */
 .answers { padding: 4px 0 18px; }
+.said h4 { font-weight: 400; color: var(--soft); margin: 6px 0; }
+.said ul { list-style: none; padding: 0; max-height: 250px; overflow-y: auto; scrollbar-color: #2d5583 #0a1528; }
+.recap .said li { position: relative; display: grid; grid-template-columns: 1.4em 1fr auto; gap: 0 8px; align-items: center; padding: 3px 10px 3px 6px; margin-bottom: 4px; border: 0; background: linear-gradient(#17345a 0 0) 0 / calc(var(--part) * 100%) 100% no-repeat #0a1528; }
+.recap .said .me { background-image: linear-gradient(#5a2145 0 0); }
+.said span { overflow-wrap: anywhere; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .filters button { padding: 3px 9px; background: #0a1528; color: var(--soft); font: inherit; border: 2px solid var(--edge); cursor: pointer; }
 .filters .emoji { font-size: .8em; }

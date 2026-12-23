@@ -20,7 +20,7 @@ window.MAXILLION_BOARD = (() => {
       headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...options.headers },
     });
     if (res.status === 409) throw new NameTaken();
-    if (!res.ok) throw new Error("Leaderboard error " + res.status);
+    if (!res.ok) throw Object.assign(new Error("Leaderboard error " + res.status), { status: res.status });
     return res;
   }
 
@@ -29,6 +29,7 @@ window.MAXILLION_BOARD = (() => {
   const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
   // `dive` is one letter per round, such as "sdddrdr"; game.js turns it into emojis.
+  // `answers` is what landed each round, joined with "|"; a round where nothing landed is empty.
 
   // Highest score first; ties go to whoever finished first.
   async function list(edition) {
@@ -42,19 +43,29 @@ window.MAXILLION_BOARD = (() => {
     return (await request(table + "?" + query)).json();
   }
 
-  async function save(edition, name, score, dive) {
+  // What everyone answered: one list per diver. Null if the database has no column for it (see SETUP.md).
+  async function said(edition) {
+    let rows;
+    if (!shared) rows = readLocal(edition);
+    else try {
+      rows = await (await request(table + "?" + new URLSearchParams({ select: "answers", edition: "eq." + edition, answers: "not.is.null", limit: "500" }))).json();
+    } catch { return null; }
+    return rows.filter((r) => r.answers).map((r) => r.answers.split("|"));
+  }
+
+  async function save(edition, name, score, dive, answers) {
     if (!shared) {
       const rows = readLocal(edition);
       if (rows.some((r) => same(r.name, name))) throw new NameTaken();
-      localStorage.setItem(localKey(edition), JSON.stringify([...rows, { name, score, dive }]));
+      localStorage.setItem(localKey(edition), JSON.stringify([...rows, { name, score, dive, answers }]));
       return;
     }
-    await request(table, {
-      method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ edition, name, score, dive }),
-    });
+    const send = (row) => request(table, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
+    try { await send({ edition, name, score, dive, answers }); } catch (err) {
+      if (![400, 401, 403].includes(err.status)) throw err;
+      await send({ edition, name, score, dive }); // The score matters most, so it still goes in without the answers
+    }
   }
 
-  return { shared, list, save, same, NameTaken };
+  return { shared, list, said, save, same, NameTaken };
 })();

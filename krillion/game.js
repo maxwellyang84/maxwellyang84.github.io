@@ -406,7 +406,28 @@
     };
   }
 
+  // What everyone said to each question, most popular first, at the top of its dropdown.
+  async function fillSaid() {
+    const boxes = [...tag.querySelectorAll(".recap .said")];
+    if (!boxes.length) return;
+    const everyone = await BOARD.said(GAME.edition);
+    if (!everyone?.length || !boxes[0].isConnected) return;
+    $("hint").textContent = "Tap a question to see what everyone said, and every answer.";
+    boxes.forEach((box, i) => {
+      const counts = new Map();
+      for (const answers of everyone) counts.set(answers[i] ?? "", (counts.get(answers[i] ?? "") ?? 0) + 1);
+      const tierOf = (name) => Object.keys(TIERS).find((t) => GAME.prompts[i].answers[t]?.some((entry) => entry.split("|")[0] === name)) ?? "nothing";
+      const rows = [...counts].map(([name, n]) => ({ name, n, tier: tierOf(name) }))
+        .sort((a, b) => !a.name - !b.name || b.n - a.n || TIERS[b.tier].points - TIERS[a.tier].points || a.name.localeCompare(b.name));
+      const mine = dive.rounds[i];
+      box.innerHTML = `<h4>What everyone said</h4><ul>${rows.map((r) => `
+        <li class="${r.tier}${mine.tier !== "nothing" && r.name === mine.answer ? " me" : ""}" style="--part:${r.n / everyone.length}">
+          <i class="emoji">${TIERS[r.tier].emoji}</i><span>${r.name ? esc(r.name) : "Nothing landed"}</span><em>${r.n}</em></li>`).join("")}</ul><h4>Every answer</h4>`;
+    });
+  }
+
   async function fillBoard() {
+    fillSaid();
     const slot = $("board");
     slot.innerHTML = `<p class="note">Loading scores…</p>`;
     try {
@@ -440,7 +461,7 @@
     slot.innerHTML = `<p class="note">Saving your score…</p>`;
     try {
       try {
-        await BOARD.save(GAME.edition, dive.name, score(), codes());
+        await BOARD.save(GAME.edition, dive.name, score(), codes(), dive.rounds.map((r) => (r.tier === "nothing" ? "" : r.answer)).join("|"));
       } catch (err) {
         // An earlier try may have reached the board even though its reply got lost.
         const ours = err instanceof BOARD.NameTaken && dive.tried === dive.name
@@ -552,7 +573,7 @@
       <h3>Leaderboard</h3>
       <div id="board"></div>
       <h3>Your dive</h3>
-      <p class="note">Tap a question to see every answer.</p>
+      <p class="note" id="hint">Tap a question to see every answer.</p>
       <ol class="recap">${dive.rounds.map((r, i) => `
         <li><details name="answers">
           <summary>
@@ -561,6 +582,7 @@
             <b>${r.tier === "nothing" ? "Nothing landed" : esc(r.answer)}</b>
             <em class="${r.tier}">${TIERS[r.tier].points}</em>
           </summary>
+          <div class="said"></div>
           <div class="answers"></div>
         </details></li>`).join("")}</ol>
       <button id="share" class="big">Copy result</button><div id="again"></div></section>`);

@@ -18,6 +18,15 @@ window.MAXILLION_SPRITES = (() => {
   const line = (g, color, d, width = 1) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(new Path2D(d)); };
   const oval = (g, color, x, y, rx, ry = rx) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
 
+  /* ---------- The time of year ---------- */
+
+  // Add ?now=2027-07-01T21:30 to the address to see the site at another time.
+  const asked = new Date(new URLSearchParams(location.search).get("now") ?? NaN);
+  const now = () => (isNaN(asked) ? new Date() : asked);
+  const month = now().getMonth();
+  const season = month === 11 || (month === 0 && now().getDate() < 6) ? "holidays"
+    : month < 2 ? "winter" : month < 5 ? "spring" : month < 8 ? "summer" : "autumn";
+
   /* ---------- Maxwell ---------- */
 
   // Drawn from his Pike Place photo: round glasses (black frames), navy jacket, camera, thumbs up.
@@ -25,7 +34,48 @@ window.MAXILLION_SPRITES = (() => {
     R: "#f0405f", r: "#b3213f", q: "#ff8ea2", W: "#ffffff", w: "#c9d6ea", K: "#1d1824", k: "#25243f",
     S: "#f8c9a0", s: "#dd9f77", P: "#ff9d94", E: "#5a3a28", M: "#a8484a", G: "#1d1824", L: "#ffe0c2",
     B: "#4d549c", b: "#363b78", T: "#c9b594", c: "#9fd8ee", N: "#6f9fe0",
+    U: "#1f6fb5", u: "#17568f", V: "#35a873", v: "#23804f", Y: "#f2b632", y: "#c98a1c", O: "#d9822b", o: "#a4541b",
   };
+  const HAIR = [
+    "........................",
+    "........................",
+    "........KKKKKK..........",
+    "......KKkKKKKKKK........",
+    ".....KkkKKKKKKKKK.......",
+    "....KKkKKKKKKKKKKK......",
+    "...KKKKKKKKKKKKKKKK.....",
+    "...KKKKKKKKKKKKKKKK.....",
+    "...KKKKKKKKKKKKKKKK.....",
+  ];
+  // What he wears on his head. Over the holidays it is the Santa hat drawn below.
+  const HATS = {
+    winter: [ // A knitted hat
+      "........WWWW............",
+      "........WWww............",
+      ".......UUUUUUU..........",
+      ".....UUuUUuUUuUU........",
+      "....UUuUUuUUuUUuUU......",
+      "...VVVVVVVVVVVVVVVV.....",
+      "...VvVvVvVvVvVvVvVv.....",
+      "...VVVVVVVVVVVVVVVV.....",
+      "...KKKKKKKKKKKKKKKK.....",
+    ],
+    spring: HAIR,
+    summer: [ // A cap
+      "........................",
+      "........................",
+      ".......YYYYYYYY.........",
+      ".....YYYYYYyYYYYY.......",
+      "....YYYYYYYyYYYYYY......",
+      "...YYYYYYYYyYYYYYYY.....",
+      "...YYYYYYYYYYYYYYYYYYY..",
+      "...KKKKKKKyyyyyyyyyyyy..",
+      "...KKKKKKKKKKKKKKKK.....",
+    ],
+    autumn: HAIR,
+  };
+  const SCARF = ["......OOoOOOoOOO........", ".....BooOooOooOBTB.S...."];
+  const dress = (rows) => rows.map((row, i) => HATS[season]?.[i] ?? (season === "autumn" ? SCARF[i - 20] : null) ?? row);
   const HEAD = [
     ".........RRRRR..........",
     ".......RRqRRRRRR........",
@@ -75,7 +125,7 @@ window.MAXILLION_SPRITES = (() => {
     rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ink[ch]) rect(g, ink[ch], [x, y, 1, 1]); }));
   });
   // Resting, kicking, blinking.
-  const diver = [pixels([...HEAD, ...REST]), pixels([...HEAD, ...KICK]), pixels([...BLINK, ...REST])];
+  const diver = [pixels(dress([...HEAD, ...REST])), pixels(dress([...HEAD, ...KICK])), pixels(dress([...BLINK, ...REST]))];
 
   /* ---------- The surface ---------- */
 
@@ -83,8 +133,12 @@ window.MAXILLION_SPRITES = (() => {
   const boatLights = [[8, 47], [20, 50], [32, 51], [44, 50], [56, 47], [68, 50], [80, 51], [92, 50], [104, 48], [116, 44]];
   const boat = sprite(132, 84, (g) => {
     rect(g, "#0b1526", [104, 4, 2, 34]); path(g, "#ff5d8f", "M88 5h16v10H88l4-5z");
+    if (season !== "holidays") { // A parasol, where the Christmas tree goes
+      rect(g, "#c9d6ea", [23, 14, 2, 27]); path(g, "#ff5d8f", "M4 22Q8 8 24 7T44 22z"); path(g, "#ffffff", "M12 22Q14 9 24 7 21 12 20 22zM28 22Q27 12 24 7 34 9 36 22z"); rect(g, "#a93157", [4, 21, 40, 2]);
+    } else {
     path(g, "#1d5a4c", "M12 40l8-13h-4l7-11h-3l5-9 5 9h-3l7 11h-4l8 13z"); path(g, "#2f8f6b", "M12 40l8-13h-4l7-11h-3l5-9v33z");
     rect(g, "#ffcf5a", [24, 4, 3, 3], [21, 25, 2, 2], [29, 34, 2, 2]); rect(g, "#ff5d8f", [27, 18, 2, 2], [17, 34, 2, 2]);
+    }
     rect(g, "#c9d6ea", [72, 19, 34, 22]); rect(g, "#e8f1ff", [72, 19, 24, 22]); rect(g, "#ffd97a", [77, 24, 7, 8], [88, 24, 7, 8]); rect(g, "#8d6a1c", [80, 24, 1, 8], [91, 24, 1, 8]);
     rect(g, "#7c2440", [69, 14, 40, 5]); rect(g, "#ffffff", [69, 12, 40, 3], [73, 11, 14, 2]);
     rect(g, "#ff5d8f", [110, 24, 8, 17]); rect(g, "#ffffff", [110, 28, 8, 4]);
@@ -252,5 +306,5 @@ window.MAXILLION_SPRITES = (() => {
     const squares = rows.flatMap((row, y) => [...row.matchAll(/#+|\++/g)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`)).join("");
     return `<svg class="mark" viewBox="0 0 ${rows[0].length} ${rows.length}" style="aspect-ratio:${rows[0].length}/${rows.length}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${squares}"/></svg>`;
   }
-  return { diver, ship, dome, scienceWorld, pod, trophy, boat, boatLights, mountains, cloud, kelp, smallFish, shark, jelly, whale, squid, angler, wreck, tree, treeLights, gifts, mark, LIGHTS };
+  return { now, season, diver, ship, dome, scienceWorld, pod, trophy, boat, boatLights, mountains, cloud, kelp, smallFish, shark, jelly, whale, squid, angler, wreck, tree, treeLights, gifts, mark, LIGHTS };
 })();

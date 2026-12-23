@@ -367,7 +367,7 @@ window.MAXILLION_SCENE = (() => {
       }
     });
 
-    // Sea floor: the tree at the end of a perfect dive.
+    // Sea floor: presents at the end of a perfect dive, under a tree over the holidays.
     const floor = surf + deep + cam.floorGap;
     if (floor < H + 130) {
       for (let x = 0; x < W; x += 2) {
@@ -375,8 +375,9 @@ window.MAXILLION_SCENE = (() => {
         px("#16365f", x, y, 2, 3); px("#0a1a34", x, y + 3, 2, H);
       }
       const tx = Math.round(W * (W < 200 ? 0.8 : 0.72)) - 44, ty = Math.round(floor - 98);
-      glow(tx + 44, ty + 50, 84, "255,214,120", 0.26); put(ART.tree, tx, ty); put(ART.gifts, tx - 34, ty + 76);
-      ART.treeLights.forEach(([x, y], i) => { const on = Math.floor(t * 1.6 + i) % 3; px(on ? ART.LIGHTS[i % 4] : "#24503f", tx + x, ty + y, 3, 3); if (on) glow(tx + x + 1, ty + y + 1, 7, "255,240,190", 0.35); });
+      glow(tx + 44, ty + 50, 84, "255,214,120", 0.26); put(ART.gifts, tx - 34, ty + 76);
+      if (ART.season === "holidays") put(ART.tree, tx, ty);
+      if (ART.season === "holidays") ART.treeLights.forEach(([x, y], i) => { const on = Math.floor(t * 1.6 + i) % 3; px(on ? ART.LIGHTS[i % 4] : "#24503f", tx + x, ty + y, 3, 3); if (on) glow(tx + x + 1, ty + y + 1, 7, "255,240,190", 0.35); });
       put(near, W * 0.08, floor - 118); put(near, W * 0.93 - 20, floor - 106);
     }
 
@@ -393,9 +394,11 @@ window.MAXILLION_SCENE = (() => {
         const y = Math.round(surf + Math.sin(x / 9 + t * 1.6) * 1.6 + Math.sin(x / 23 - t) * 1.4);
         px("#c9f7ff", x, y); px("#5cc0e6", x, y + 1, 1, 2); px("rgba(35,110,165,.78)", x, y + 3, 1, 14);
       }
-      for (let i = 0; i < 60; i++) {
+      // Snow in the cold months, petals in spring and leaves in autumn
+      const drift = { holidays: ["#ffffff"], winter: ["#ffffff"], spring: ["#ffb9d2", "#ffdbe8"], autumn: ["#f08a35", "#d9552b", "#ffcf5a"] }[ART.season];
+      if (drift) for (let i = 0; i < (drift.length > 1 ? 26 : 60); i++) {
         const y = (rand(i) * surf + t * (9 + rand(i + 5) * 9)) % Math.max(1, surf);
-        px("#ffffff", (rand(i + 60) * W + Math.sin(t + i) * 5 + W) % W, y, i % 5 ? 1 : 2, i % 5 ? 1 : 2);
+        px(drift[i % drift.length], (rand(i + 60) * W + Math.sin(t + i) * 5 + W) % W, y, i % 5 ? 1 : 2, i % 5 ? 1 : 2);
       }
     }
 
