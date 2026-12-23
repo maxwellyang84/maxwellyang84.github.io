@@ -66,7 +66,7 @@ window.MAXILLION_SOUND = (() => {
     chime(0.13);
   };
 
-  const GATES = [294, 330, 392, 494, 587];
+  const GATES = [294, 392, 494, 587];
   const EFFECTS = {
     // Starting out, and moving on to the next question
     dive: () => { water(0, 1.1, { path: [300, 1100, 220], volume: 0.1, peak: 0.35 }); tone(196, 0, 0.5, { to: 147, volume: 0.1 }); tone(294, 0.2, 0.5, { to: 220, volume: 0.08 }); bubbles(0.25, 4); },
@@ -85,7 +85,6 @@ window.MAXILLION_SOUND = (() => {
     tick: () => tone(1175, 0, 0.07, { type: "sine", volume: 0.07 }),
     nothing: () => { run([247, 208, 156], 0, 0.17, 0.32, { volume: 0.12 }); water(0.1, 0.9, { path: [420, 120], volume: 0.06, peak: 0.3 }); },
     plankton: land(0.1, (at) => run([330, 294], at, 0.12, 0.24, { volume: 0.1 })),
-    tooClever: land(0.2, (at) => run([392, 370, 294], at, 0.13, 0.24, { volume: 0.12 })),
     schooler: land(0.35, (at) => run([392, 494, 587], at, 0.1, 0.34)),
     rare: land(0.6, (at) => { run([392, 494, 587, 784], at, 0.09, 0.45); tone(196, at, 0.9, { volume: 0.09 }); }),
     deepCut: land(0.85, (at) => { run([440, 554, 659, 880, 1109], at, 0.09, 0.55); [220, 330].forEach((f) => tone(f, at, 1.2, { volume: 0.08 })); }),

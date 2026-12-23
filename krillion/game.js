@@ -9,7 +9,6 @@
   const TIERS = {
     nothing: { name: "Nothing landed", points: 0, code: "0", emoji: "⬛", line: "The sea did not notice." },
     plankton: { name: "Plankton", points: 10, code: "p", emoji: "🫧", line: "Everybody says that one." },
-    tooClever: { name: "Too clever", points: 15, code: "c", emoji: "🤡", line: "The obscure pick that everyone else also thought was obscure." },
     schooler: { name: "Schooler", points: 30, code: "s", emoji: "🐟", line: "Solid. You swam with the school." },
     rare: { name: "Rare", points: 60, code: "r", emoji: "🦑", line: "Not many go this way." },
     deepCut: { name: "Deep cut", points: 85, code: "d", emoji: "🏮", line: "Now that is a proper answer." },
@@ -114,6 +113,8 @@
   const STORE = "maxillion:dive:" + GAME.edition;
   let dive = null;
   try { dive = JSON.parse(localStorage.getItem(STORE)); } catch { /* start fresh */ }
+  // Dives saved before a tier was dropped: its answers count as plankton now.
+  dive?.rounds.forEach((r) => { if (!TIERS[r.tier]) r.tier = "plankton"; });
   // Replays are only for fun: `dive` becomes the replay, `first` keeps the real one, and nothing is saved.
   let first = null;
   const remember = () => { if (first) return; try { localStorage.setItem(STORE, JSON.stringify(dive)); } catch { /* private mode */ } };
@@ -150,7 +151,7 @@
   }
 
   function drawPips() {
-    // Mid-dive, the answer's tier is still a secret.
+    // Mid-dive, the square for this answer waits until he lands.
     const done = (dive?.rounds.length ?? 0) - (document.body.dataset.screen === "dive" ? 1 : 0);
     $("pips").innerHTML = GAME.prompts.map((_, i) =>
       `<i class="${i < done ? dive.rounds[i].tier : i === done ? "now" : ""}"></i>`).join("");
@@ -297,30 +298,31 @@
     tick();
   }
 
-  // The dive itself: he falls past a line for each tier, and nobody knows which one until he stops.
+  // The dive itself: he falls past a line for each tier, carrying the answer in the colour of the tier it will reach.
   function plunge() {
     const round = dive.rounds.at(-1), { points } = TIERS[round.tier], from = score() - points;
     if (!points || calm.matches) return revealScreen();
     tag.classList.remove("hurry");
-    show("dive", `<p class="carry">“${esc(round.answer)}”</p>`);
+    show("dive", `<div class="line"><p class="carry ${round.tier}">“${esc(round.answer)}”</p></div>`);
     const gates = Object.entries(TIERS).filter(([, t]) => t.points).map(([tier, t]) => ({ tier, name: t.name, points: t.points }));
-    SCENE.begin(from, gates);
+    const line = tag.querySelector(".line");
+    const follow = (x, y) => { line.style.transform = `translate(${x}px, ${y}px)`; };
+    follow(...SCENE.feet());
+    SCENE.begin(from, gates, follow);
     const secs = 1.6 + points * 0.029;
     SOUND.play("fall", secs);
-    const carry = tag.querySelector(".carry");
-    let gone = 0, last = performance.now(), passed = 0, rate = 1;
+    // On a phone, give the keyboard a moment to slide away first.
+    let gone = document.body.classList.contains("typing") ? -0.3 : 0, last = performance.now(), passed = 0, rate = 1;
     // A tap or a key hurries it along, but not the one that sent the answer.
     const hurry = (e) => { if (gone > 0.7 && !e.target.closest?.("nav")) rate = 6; };
     addEventListener("pointerdown", hurry); addEventListener("keydown", hurry);
     const fall = (now) => {
       gone += Math.min(0.25, Math.max(0, now - last) / 1000) * rate; last = now;
-      const p = Math.min(1, gone / secs), q = p ** 1.1;
+      const p = Math.max(0, Math.min(1, gone / secs)), q = p ** 1.1;
       const sunk = points * q ** 3 * (q * (6 * q - 15) + 10); // Slow, then fast, then easing in
-      const turn = Math.min(2, Math.floor(gone / 0.13), Math.floor((secs - gone) / 0.13));
-      SCENE.fall((from + sunk) / 100, Math.max(0, turn));
+      const flip = Math.max(0, Math.min(1, gone / 0.45, (secs - gone) / 0.45));
+      SCENE.fall((from + sunk) / 100, flip * flip * (3 - 2 * flip));
       $("depth").textContent = metres(Math.round(from + sunk));
-      const [x, y] = SCENE.feet();
-      carry.style.left = x + "px"; carry.style.top = y + "px";
       while (gates[passed] && gates[passed].points < points && sunk >= gates[passed].points) SOUND.play("gate", passed++);
       if (p < 1) { falling = requestAnimationFrame(fall); return; }
       removeEventListener("pointerdown", hurry); removeEventListener("keydown", hurry);

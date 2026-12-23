@@ -11,7 +11,7 @@ window.MAXILLION_SCENE = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let W, H, S, vw, vh, dpr;
-  const state = { mode: "start", sunk: 0, party: null, partyOn: false, partyAt: 0, room: Infinity, left: 0, spot: null, moveAt: 0, fall: null, turn: 0, gates: null, landed: null };
+  const state = { mode: "start", sunk: 0, party: null, partyOn: false, partyAt: 0, room: Infinity, left: 0, spot: null, moveAt: 0, fall: null, turn: 0, gates: null, landed: null, follow: null };
   const cam = { ready: false, surface: 0, diver: 0, sunk: 0, party: 0, bob: 3, rush: 0, speed: 0, dt: 0.03 };
   let bubbles = [];
   let last = 0;
@@ -56,10 +56,14 @@ window.MAXILLION_SCENE = (() => {
 
   function resize() {
     vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
+    const before = [W, S];
     S = Math.max(2, Math.min(5, Math.round(Math.min(vw / 230, vh / 300))));
-    W = sea.width = Math.ceil(vw / S); H = sea.height = Math.ceil(vh / S);
+    W = sea.width = Math.ceil(vw / S); H = Math.ceil(vh / S);
+    sea.height = H + 2; // One spare row above and below, so the whole sea can slide by part of a pixel
+    Object.assign(sea.style, { top: -S + "px", width: W * S + "px", height: (H + 2) * S + "px" });
     marks.width = vw * dpr; marks.height = vh * dpr;
-    cam.ready = false;
+    // Phones change height whenever their bars or keyboard move. That must not restart the scene.
+    if (before[0] !== W || before[1] !== S) cam.ready = false;
   }
 
   const step = () => H * 1.5; // How far 100 points sinks
@@ -106,15 +110,6 @@ window.MAXILLION_SCENE = (() => {
       state.moveAt = now + 4 + Math.random() * 3.5;
     }
     return state.spot;
-  }
-  // He leans by sliding rows of pixels sideways, which keeps them square.
-  function leaning(art, x, y, lean) {
-    for (let row = 0, from = 0, at = null; row <= art.height; row++) {
-      const shift = row < art.height ? Math.round(lean * (0.5 - row / art.height) * 2) : null;
-      if (shift === at) continue;
-      if (at !== null) g.drawImage(art, 0, from, art.width, row - from, x + at, y + from, art.width, row - from);
-      from = row; at = shift;
-    }
   }
   const put = (art, x, y, flip) => {
     x = Math.round(x); y = Math.round(y);
@@ -287,7 +282,10 @@ window.MAXILLION_SCENE = (() => {
   function paint(t) {
     const since = state.landed ? t - state.landed.at : 9; // Seconds since the last landing, which jolts everything
     cam.kick = since < 1.2 && !calm.matches ? Math.exp(-5 * since) * Math.sin(since * 24) * (2 + state.landed.points * 0.05) : 0;
-    const surf = cam.surface - cam.sunk * step() + cam.kick;
+    // The sea is drawn on whole pixels, all moving together. The part of a pixel left over slides the canvas.
+    const exact = cam.surface - cam.sunk * step() + cam.kick, surf = Math.round(exact);
+    g.setTransform(1, 0, 0, 1, 0, 1);
+    sea.style.transform = `translateY(${((exact - surf) * S).toFixed(2)}px)`;
     const deep = TOTAL * step();
     const at = (share) => surf + share * deep;
 
@@ -322,7 +320,7 @@ window.MAXILLION_SCENE = (() => {
     // Trench walls close in as you go deeper. Two layers, the far one slower.
     for (const [layer, color, edge, speed, reach] of [[0, "#0d2a4e", "#143a66", 0.7, 1.35], [1, "#060f22", "#0d1f3d", 1, 1]]) {
       for (let y = Math.max(0, Math.floor(surf + 30)); y < H; y += 2) {
-        const world = y - cam.surface + cam.sunk * step() * speed;
+        const world = y - cam.surface + (cam.surface - surf) * speed;
         const d = Math.min(1, Math.max(0, (world - step() * 0.5) / deep));
         if (!d) continue;
         const row = Math.floor(world / 4);
@@ -409,8 +407,8 @@ window.MAXILLION_SCENE = (() => {
 
     // Maxwell.
     const swimming = state.mode !== "start";
-    let dx = Math.round(cam.x);
-    let dy = Math.round(cam.y + (swimming ? Math.sin(t * 1.3) * cam.bob : Math.round(Math.sin(t * 1.3) * 1.5)) + cam.kick + cam.speed * 9);
+    let dx = cam.x;
+    let dy = cam.y + (swimming ? Math.sin(t * 1.3) * cam.bob : Math.round(Math.sin(t * 1.3) * 1.5)) + cam.kick + cam.speed * 9;
     cam.feet = dy + 29;
     const age = calm.matches ? 9 : t - state.partyAt, peak = Math.round(cam.diver + 29), party = cam.party > 0.01 ? SHOWS[state.party] : null;
     party?.behind(t, age, Math.round(mid), peak);
@@ -423,18 +421,27 @@ window.MAXILLION_SCENE = (() => {
     const kick = party?.stand ? party.kicks?.(age) && Math.floor(t * 7) % 2 : swimming && Math.floor(t * (Math.abs(cam.lean) > 1.5 ? 6 : 2.5)) % 2;
     if (since < 1.6 && !calm.matches) burst(since, dx + 12, dy + 16);
     const body = ART.diver[t % 4.3 < 0.16 ? 2 : (state.turn ? Math.floor(t * 12) % 2 : kick) ? 1 : 0];
-    if (!state.turn) leaning(body, dx, dy, !swimming || party?.stand || calm.matches ? 0 : cam.lean + Math.sin(t * 1.1) * 1.7);
-    else { // Head first, in quarter turns so the pixels stay square
-      g.save(); g.imageSmoothingEnabled = false; g.translate(dx + 12, dy + 15); g.rotate(state.turn * Math.PI / 2); g.drawImage(body, -Math.round(body.width / 2), -Math.round(body.height / 2)); g.restore();
-    }
+    if (!swimming || party) put(body, dx, dy);
     party?.beside?.(t, age, Math.round(mid), peak, dx, dy);
 
-    if (swimming && !party?.stand && !calm.matches && Math.random() < 0.09 + cam.speed * 0.8) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
+    if (swimming && !party?.stand && !calm.matches && Math.random() < (0.09 + cam.speed * 0.8) * cam.dt * 30) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
     g.lineWidth = 1; g.strokeStyle = "rgba(190,236,255,.85)";
     bubbles = bubbles.filter((b) => b.y > Math.max(-5, surf + 4));
     for (const b of bubbles) { b.y -= (0.7 + b.r * 0.2) * cam.dt * 30 + cam.rush * step(); g.beginPath(); g.arc(Math.round(b.x + Math.sin(t * 3 + b.w) * 2) + 0.5, Math.round(b.y) + 0.5, b.r, 0, 7); g.stroke(); }
 
-    drawMarks(surf);
+    // Fill the spare rows from their neighbours.
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(sea, 0, 1, W, 1, 0, 0, W, 1); g.drawImage(sea, 0, H, W, 1, 0, H + 1, W, 1);
+
+    drawMarks(exact);
+    if (!swimming || party) return;
+    // He goes on the sharp canvas, where he can glide, tilt and flip without jumping from pixel to pixel.
+    m.save(); m.imageSmoothingEnabled = false;
+    m.translate((dx + 12) * S, (dy + 15) * S);
+    m.rotate(state.turn * Math.PI + (calm.matches ? 0 : (cam.lean + Math.sin(t * 1.1) * 1.7) * 0.06));
+    m.drawImage(body, -12 * S, -15 * S, body.width * S, body.height * S);
+    m.restore();
+    if (state.fall !== null) state.follow?.((dx + 12) * S, (dy + 29) * S);
   }
   // The landing: a ring, and a splash of the tier's colour that gets bigger with the points.
   function burst(since, x, y) {
@@ -447,7 +454,7 @@ window.MAXILLION_SCENE = (() => {
       px(i % 4 ? `rgba(${color},${fade})` : `rgba(255,255,255,${fade})`, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + since * since * 9, i % 3 ? 2 : 1, i % 3 ? 2 : 1);
     }
   }
-  const GLOWS = { plankton: "143,163,196", tooClever: "255,159,67", schooler: "77,227,255", rare: "255,82,82", deepCut: "157,123,255", maxillion: "255,209,102" };
+  const GLOWS = { plankton: "143,163,196", schooler: "77,227,255", rare: "255,82,82", deepCut: "157,123,255", maxillion: "255,209,102" };
 
   function drawMarks(surf) {
     m.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -503,9 +510,11 @@ window.MAXILLION_SCENE = (() => {
       if (y < 74 || y > vh + 20) continue;
       const flash = gate.lit ? Math.max(0, 1 - (now - gate.lit) / 0.7) : 0;
       m.globalAlpha = show * (gate.lit ? 0.55 + flash * 0.45 : 0.6);
-      m.fillStyle = `rgb(${GLOWS[gate.tier]})`; m.shadowColor = m.fillStyle; m.shadowBlur = flash * 18;
-      const thick = 2 + Math.round(flash * 3);
-      for (let x = left; x < right; x += 12) m.fillRect(x, y - thick / 2, gate.lit ? 12 : 6, thick);
+      m.fillStyle = `rgb(${GLOWS[gate.tier]})`;
+      const thick = 2 + flash * 3;
+      if (gate.lit) m.fillRect(left, y - thick / 2, right - left, thick);
+      else for (let x = left; x < right; x += 12) m.fillRect(x, y - 1, 6, 2);
+      if (flash) { m.globalAlpha *= flash * 0.3; m.fillRect(left, y - 9, right - left, 18); m.globalAlpha = show; }
       m.textAlign = "right"; m.fillText(`${gate.name.toUpperCase()} · ${gate.points}`, right, y - 12);
     }
     m.restore();
@@ -514,10 +523,9 @@ window.MAXILLION_SCENE = (() => {
   function frame(now) {
     const t = calm.matches ? 1.2 : now / 1000;
     const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
-    if (!calm.matches && now - last < (state.fall === null ? 30 : 14)) return requestAnimationFrame(frame);
     last = now;
     const to = targets();
-    if (!cam.ready || calm.matches) Object.assign(cam, to, { sunk: state.sunk, ready: true, rush: 0, speed: 0, x: W / 2 - 12, y: to.diver, lean: 0 }), (state.spot = [cam.x, cam.y]), (state.moveAt = now / 1000 + 1.5);
+    if (!cam.ready || calm.matches) Object.assign(cam, to, { sunk: state.fall ?? state.sunk, ready: true, rush: 0, speed: 0, x: W / 2 - 12, y: to.diver, lean: 0 }), (state.spot = [cam.x, cam.y]), (state.moveAt = now / 1000 + 1.5);
     else {
       const ease = 1 - Math.exp(-dt * 2.4), before = cam.sunk;
       for (const k of ["surface", "diver", "bob"]) cam[k] += (to[k] - cam[k]) * ease;
@@ -545,7 +553,8 @@ window.MAXILLION_SCENE = (() => {
   return {
     mode(name) { state.mode = name; },
     // A dive: begin() sets out the tier lines, fall() is called every frame, land() ends it.
-    begin(points, tiers) { state.landed = null; state.fall = cam.sunk; state.gates = { from: points, at: performance.now() / 1000, list: tiers }; },
+    begin(points, tiers, follow) { state.follow = follow; state.landed = null; state.fall = cam.sunk; state.gates = { from: points, at: performance.now() / 1000, list: tiers }; },
+    // `turn` goes from 0, upright, to 1, head first. `follow` is told where his feet are, in step with the drawing.
     fall(sunk, turn) { state.fall = sunk; state.turn = turn; },
     land(points, tier) { const at = performance.now() / 1000; Object.assign(state, { fall: null, turn: 0, landed: { points, tier, at } }); if (state.gates) state.gates.gone = at; },
     feet() { return [(cam.x + 12) * S, cam.feet * S]; },
