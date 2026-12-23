@@ -3,6 +3,7 @@
    - Each prompt sorts its accepted answers into five tiers, from obvious to obscure.
    - A tier says how likely a friend is to say the answer: how well known it is, and how
      strongly it points to Maxwell. Naming the exact opponent of a game is usually Rare or deeper.
+     Maxwell has set many of them by hand, in every question except the songs, so check before re-sorting.
    - `maxillion` (One in a Maximillion) always holds exactly one answer, as in Krillion.
    - Extra spellings go after a "|":  "Mr. Game & Watch|game and watch"
      Capitals, accents, punctuation and small typos are already forgiven.
@@ -27,7 +28,7 @@ const songs = (list) => list.map((entry) => {
   return [`${title} by ${shown}`, ...names].join("|");
 });
 window.MAXILLION_GAME = {
-  edition: "2026-seven",
+  edition: "2026-seven-2",
   seconds: 25,
 
   prompts: [
@@ -44,33 +45,38 @@ window.MAXILLION_GAME = {
       ],
       answers: {
         plankton: ["Project Hail Mary|hail mary|phm", "Dune: Part Three|dune 3|dune three|dune part 3", "Avengers: Doomsday|avengers|doomsday", "The Odyssey", "Spider-Man: Brand New Day|spider man|brand new day|spiderman 4"],
-        schooler: ["The Drama", "Disclosure Day", "Obsession", "Dune|dune 1|dune one|dune part one|dune part 1|dune 2021", "Dune: Part Two|dune 2|dune two|dune part 2", "The Lord of the Rings: The Fellowship of the Ring|fellowship of the ring|the fellowship of the ring|lord of the rings fellowship of the ring|lord of the rings|lotr|lotr 1", "The Lord of the Rings: The Two Towers|two towers|the two towers|lord of the rings two towers|lotr 2", "The Lord of the Rings: The Return of the King|return of the king|the return of the king|lord of the rings return of the king|lotr 3", "The Hunger Games: Sunrise on the Reaping|sunrise on the reaping|hunger games", "Minions & Monsters|minions|minions 3", "Hoppers", "Backrooms|the backrooms", "Resident Evil", "Coyote vs. Acme|coyote versus acme", "Clayface", "Avatar Aang: The Last Airbender|avatar aang|avatar the last airbender|the last airbender|legend of aang"],
-        rare: ["Roofman", "Boyz n the Hood|boys in the hood|boyz in the hood", "Heretic", "The Rip", "Godzilla Minus Zero", "2001: A Space Odyssey|2001|space odyssey", "The Graduate", "Nope", "Godzilla Minus One|godzilla", "Digger", "Casino Royale", "Heat", "Raiders of the Lost Ark|indiana jones", "Night at the Museum", "Kung Fu Panda 3", "X-Men: First Class|x men|first class", "Elemental", "The Further Mis-Adventures of Cliff Booth|cliff booth|further misadventures of cliff booth|the adventures of cliff booth", "Send Help", "28 Years Later: The Bone Temple|the bone temple|bone temple", "Barbarian", "Ghost in the Shell", "Nausicaä of the Valley of the Wind|nausicaa", "People We Meet on Vacation", "Before Sunset", "Love, Simon", "Do the Right Thing", "Lawrence of Arabia"],
-        deepCut: ["Elsinore", "Nickel Boys", "After Hours", "Possession", "Y Tu Mamá También", "Sorry, Baby", "If I Had Legs I'd Kick You", "Lurker", "Nirvanna the Band the Show the Movie|nirvanna the band the show|nirvanna|nirvana the band the show the movie|nirvana the band the show", "The Invite", "Primetime", "Hope", "Look Back", "Wild Horse Nine", "A Brighter Summer Day", "Yi Yi", "Secret Sunshine", "La Bola Negra|the black ball", "Behemoth!", "Once Upon a Time in the Middle East", "You Can See Everything", "All of a Sudden", "Possible Love", "The Debut", "Dear You", "Voicemails for Isabelle", "Love Letter", "Leviticus", "Long Day's Journey Into Night", "Resurrection"],
+        schooler: ["Primetime", "The Drama", "Disclosure Day", "Obsession", "Dune|dune 1|dune one|dune part one|dune part 1|dune 2021", "Dune: Part Two|dune 2|dune two|dune part 2", "The Lord of the Rings: The Fellowship of the Ring|fellowship of the ring|the fellowship of the ring|lord of the rings fellowship of the ring|lord of the rings|lotr|lotr 1", "The Lord of the Rings: The Two Towers|two towers|the two towers|lord of the rings two towers|lotr 2", "The Lord of the Rings: The Return of the King|return of the king|the return of the king|lord of the rings return of the king|lotr 3", "The Hunger Games: Sunrise on the Reaping|sunrise on the reaping|hunger games", "Minions & Monsters|minions|minions 3", "Hoppers", "Backrooms|the backrooms", "Resident Evil", "Clayface", "Avatar Aang: The Last Airbender|avatar aang|avatar the last airbender|the last airbender|legend of aang"],
+        rare: ["Coyote vs. Acme|coyote versus acme", "La Bola Negra|the black ball", "Behemoth!", "The Debut", "Possible Love", "Wild Horse Nine", "The Invite", "Hope", "Nirvanna the Band the Show the Movie|nirvanna the band the show|nirvanna|nirvana the band the show the movie|nirvana the band the show", "Elsinore", "Boyz n the Hood|boys in the hood|boyz in the hood", "The Rip", "Godzilla Minus Zero", "2001: A Space Odyssey|2001|space odyssey", "The Graduate", "Nope", "Godzilla Minus One|godzilla", "Digger", "Casino Royale", "Heat", "Raiders of the Lost Ark|indiana jones", "Night at the Museum", "Kung Fu Panda 3", "X-Men: First Class|x men|first class", "The Further Mis-Adventures of Cliff Booth|cliff booth|further misadventures of cliff booth|the adventures of cliff booth", "Send Help", "28 Years Later: The Bone Temple|the bone temple|bone temple", "Barbarian", "Ghost in the Shell", "Nausicaä of the Valley of the Wind|nausicaa", "People We Meet on Vacation", "Before Sunset", "Love, Simon", "Do the Right Thing", "Lawrence of Arabia"],
+        deepCut: ["Elemental", "Heretic", "Roofman", "Nickel Boys", "After Hours", "Possession", "Y Tu Mamá También", "Sorry, Baby", "If I Had Legs I'd Kick You", "Lurker", "Look Back", "A Brighter Summer Day", "Yi Yi", "Secret Sunshine", "Once Upon a Time in the Middle East", "You Can See Everything", "All of a Sudden", "Dear You", "Voicemails for Isabelle", "Love Letter", "Leviticus", "Long Day's Journey Into Night", "Resurrection"],
         maxillion: ["The King's Warden"],
       },
     },
     {
       prompt: "Name an artist in my top 100 songs of 2026",
       answers: {
-        plankton: ["Tame Impala|kevin parker", "Phoebe Bridgers|phoebe", "Ariana Grande|ariana", "Harry Styles|harry", "Olivia Rodrigo|olivia"],
-        schooler: ["Mac Miller", "A$AP Rocky|asap rocky|asap|rocky", "TWICE", "aespa", "Noah Kahan", "Steve Lacy", "Clairo", "LE SSERAFIM|sserafim", "Sam Fender"],
-        rare: ["Malcolm Todd", "James Blake", "beabadoobee|bea", "Remi Wolf", "Dijon"],
-        deepCut: ["Cameron Winter", "rusowsky", "Slayyyter|slayter"],
+        plankton: ["Steve Lacy", "Clairo", "Phoebe Bridgers|phoebe", "Harry Styles|harry", "Olivia Rodrigo|olivia"],
+        schooler: ["Malcolm Todd", "Tame Impala|kevin parker", "TWICE", "aespa", "Noah Kahan"],
+        rare: ["Sam Fender", "Mac Miller", "A$AP Rocky|asap rocky|asap|rocky", "LE SSERAFIM|sserafim", "Ariana Grande|ariana", "beabadoobee|bea", "Remi Wolf", "Dijon"],
+        deepCut: ["James Blake", "Cameron Winter", "rusowsky", "Slayyyter|slayter"],
         maxillion: ["Ryan Beatty"],
       },
     },
     {
       prompt: "Name a figure or plush I own",
       note: "The more exact you are, the deeper you can sink.",
-      moments: [{ word: "Snorbatman", line: "My prized possession" }],
+      moments: [
+        { word: "Snorbatman", line: "My prized possession" },
+        { word: "Ditto Snorlax" }, // The usual caption: he was specific enough
+        { word: "Snorlax", line: "Be more specific" },
+        { word: "Batman", line: "Be more specific" },
+      ],
       ignore: ["a", "an", "the", "my", "your", "his", "of", "from", "by", "in", "as", "with", "and", "plush", "plushie", "plushies", "plushy", "figure", "figures", "figurine", "toy", "doll", "stuffed", "animal", "stuffie", "stuffy", "shaped", "dressed", "costume", "variant", "disguised", "series", "secret", "wearing", "holding", "doing", "funko", "pop"],
       // Smiski names are the official ones from smiski.com; secrets go by their collector names.
       answers: {
         plankton: ["Graduation Pikachu|pikachu|grad pikachu|graduate pikachu|graduating pikachu", "Smiski", "A Pokémon|pokemon"],
-        schooler: ["Eevee|pokemon eevee", "Totoro|my neighbour totoro|my neighbor totoro|totoro umbrella|totoro music box", "Spider-Man ball plush|spider man|spiderman ball|round spiderman", "Ditto", "Something from Valorant|valorant", "A Smiski by its series|smiski work|smiski at work|smiski cheer|smiski moving|smiski birthday|smiski construction|smiski exercising|smiski exercise|smiski dressing|smiski sunday|smiski toilet|smiski bath|smiski bed|smiski living|smiski museum"],
+        schooler: ["Snorlax|snorlax pokemon", "Batman|batman dc", "Eevee|pokemon eevee", "Totoro|my neighbour totoro|my neighbor totoro|totoro umbrella|totoro music box", "Spider-Man ball plush|spider man|spiderman ball|round spiderman", "Ditto", "Something from Valorant|valorant", "A Smiski by its series|smiski work|smiski at work|smiski cheer|smiski moving|smiski birthday|smiski construction|smiski exercising|smiski exercise|smiski dressing|smiski sunday|smiski toilet|smiski bath|smiski bed|smiski living|smiski museum"],
         rare: [
-          "Smiski keychain|smiski key chain|smiski keyring", "Jellycat Eggplant|eggplant|jellycat|aubergine|jellycat aubergine|eggplant earmuffs|vivacious eggplant|toastie eggplant|jellycat vivacious eggplant|jellycat toastie vivacious eggplant", "Psyduck in a Poké Ball|psyduck|psyduck pokeball|pokemon psyduck", "Ditto Squirtle|squirtle", "Ditto Charmander|charmander", "Ditto Bulbasaur|bulbasaur", "Wingman|valorant wingman|gekko wingman",
+          "Nanoblock Kyogre|kyogre|lego kyogre|kyogre pokemon", "Ditto Snorlax", "Ditto Mimikyu|mimikyu", "Ditto Lapras|lapras", "Ditto Dragonite|dragonite", "Smiski keychain|smiski key chain|smiski keyring", "Jellycat Eggplant|eggplant|jellycat|aubergine|jellycat aubergine|eggplant earmuffs|vivacious eggplant|toastie eggplant|jellycat vivacious eggplant|jellycat toastie vivacious eggplant", "Psyduck in a Poké Ball|psyduck|psyduck pokeball|pokemon psyduck", "Ditto Squirtle|squirtle", "Ditto Charmander|charmander", "Ditto Bulbasaur|bulbasaur", 
           "Astro Boy|astroboy|pop mart astro boy", "Pug|pug dog", "San from Princess Mononoke|san|princess mononoke|mononoke|san mononoke",
           "Shoyo Hinata|hinata|hinata haikyuu|shoyo hinata haikyuu|haikyuu|haikyu|shoyo", "Kyojuro Rengoku|rengoku|kyojuro|rengoku demon slayer|demon slayer|flame hashira",
           "Smiski Dancing|smiski pom pom|smiski pom poms|smiski pompoms|smiski cheerleader|smiski cheerleading",
@@ -97,18 +103,18 @@ window.MAXILLION_GAME = {
           "Santa Claus Smiski|santa smiski|christmas smiski|smiski ornament|smiski christmas ornament|smiski hanging",
         ],
         deepCut: [
-          "Tactibear|valorant bear|valorant teddy bear|valorant tactibear|tacti bear", "Ditto Dragonite|dragonite", "Ditto Lapras|lapras",
-          "Ditto Mimikyu|mimikyu", "Ditto Snorlax",
+          "Wingman|valorant wingman|gekko wingman", "Tactibear|valorant bear|valorant teddy bear|valorant tactibear|tacti bear", 
+          
           "Sannie's handmade pottery Smiski|sannies smiski|sannie smiski|sannie made smiski|smiski sannie made|sannies pottery smiski|sannies handmade smiski|sannies ceramic smiski|sannies clay smiski|handmade smiski|homemade smiski|hand made smiski|pottery smiski|handmade pottery smiski|smiski made pottery|ceramic smiski|handmade ceramic smiski|clay smiski|smiski made clay|smiski researching|smiski laptop|smiski computer|smiski working on laptop",
           "Smiski Lucky Cat|smiski cat|lucky cat|smiski maneki neko|maneki neko|smiski manekineko",
           "Smiski King Tut|king tut|smiski pharaoh|smiski mummy|smiski tutankhamun|smiski egyptian",
           "Smiski Water Fountain|water fountain|smiski fountain|smiski sprout|smiski plant on head",
           "Astro Boy Fireman|astro boy firefighter|astroboy fireman|astroboy firefighter|fireman|firefighter",
-          "Luxray|luxray pokemon", "Nanoblock Kyogre|kyogre|lego kyogre|kyogre pokemon", 
+          "Luxray|luxray pokemon", 
           "Animal Bakery Sheep|sheep|bread sheep|sheep bread|animal bakery|bakery sheep",
           
         ],
-        maxillion: ["Snorbatman|snorlax|snorlax batman|snor batman|batman snorlax"],
+        maxillion: ["Snorbatman|snorlax batman|snor batman|batman snorlax|snorlax batman suit|snorlax batman outfit"],
       },
     },
     {
@@ -124,8 +130,8 @@ window.MAXILLION_GAME = {
       answers: {
         plankton: ["Bruno Mars|bruno", "Phoebe Bridgers|phoebe|phoebe bridgers lost", "Olivia Rodrigo|olivia", "Canada at the World Cup|canada world cup|canada fifa world cup|canada world cup soccer|world cup|fifa world cup|fifa|canada soccer|canada", "A Canucks game|canucks|canucks hockey|hockey|nhl", "A Whitecaps game|whitecaps|whitecaps soccer|whitecaps playoffs|whitecaps playoff|soccer|mls"],
         schooler: ["Tame Impala", "Whitecaps in the MLS Cup final|mls cup|mls cup final|mls final|whitecaps mls cup|whitecaps mls cup final|whitecaps final|whitecaps new england|whitecaps revolution|whitecaps new england revolution|new england revolution", "aespa", "TWICE"],
-        rare: ["Canucks vs Minnesota|canucks wild|canucks minnesota wild|minnesota wild|hughes return|quinn hughes return", "Whitecaps vs St. Louis City|whitecaps st louis|whitecaps saint louis|whitecaps saint louis city|st louis city|st louis|western final|western conference final|conference final|whitecaps western final|whitecaps western conference final|whitecaps conference final", "Whitecaps vs San Jose|whitecaps earthquakes|whitecaps san jose earthquakes|san jose earthquakes|whitecaps semifinal|mls semifinal|western semifinal|western conference semifinal|whitecaps western semifinal", "ILLENIUM", "Canada vs Qatar|qatar|canada qatar world cup", "Canada vs Switzerland|switzerland|canada swiss|canada switzerland world cup", "Canucks vs Vegas|canucks golden knights|canucks knights|canucks vegas golden knights|vegas golden knights|canucks las vegas"],
-        deepCut: ["ISOxo", "Canucks vs Tampa Bay|canucks tampa|canucks lightning|canucks tampa bay lightning|tampa bay lightning", "Canucks vs Dallas|canucks stars|canucks dallas stars|dallas stars", "Canucks vs New Jersey Devils|canucks new jersey|canucks jersey|canucks devils|canucks nj|canucks nj devils|new jersey devils"],
+        rare: ["Canucks vs Minnesota|canucks wild|canucks minnesota wild|minnesota wild|hughes return|quinn hughes return", "Whitecaps vs St. Louis City|whitecaps st louis|whitecaps saint louis|whitecaps saint louis city|st louis city|st louis|western final|western conference final|conference final|whitecaps western final|whitecaps western conference final|whitecaps conference final", "Whitecaps vs San Jose|whitecaps earthquakes|whitecaps san jose earthquakes|san jose earthquakes|whitecaps semifinal|mls semifinal|western semifinal|western conference semifinal|whitecaps western semifinal", "Canada vs Qatar|qatar|canada qatar world cup", "Canada vs Switzerland|switzerland|canada swiss|canada switzerland world cup", "Canucks vs Vegas|canucks golden knights|canucks knights|canucks vegas golden knights|vegas golden knights|canucks las vegas"],
+        deepCut: ["ILLENIUM", "ISOxo", "Canucks vs Tampa Bay|canucks tampa|canucks lightning|canucks tampa bay lightning|tampa bay lightning", "Canucks vs Dallas|canucks stars|canucks dallas stars|dallas stars", "Canucks vs New Jersey Devils|canucks new jersey|canucks jersey|canucks devils|canucks nj|canucks nj devils|new jersey devils"],
         maxillion: ["Canucks vs Utah Mammoth|canucks utah|canucks mammoth|utah mammoth"],
       },
     },
@@ -136,9 +142,9 @@ window.MAXILLION_GAME = {
       not: ["Sienna"], // otherwise it passes as a typo of Vienna
       answers: {
         plankton: ["Toronto", "San Francisco|sf|san fran", "Los Angeles|la", "Tokyo", "Seoul", "New York City|new york|nyc|ny", "Seattle", "Whistler"],
-        schooler: ["Cancún", "Santorini", "Kyoto", "Osaka", "London|london england|london uk", "Bangkok", "Athens", "Portland, Oregon|portland|portland or", "Madrid", "Chicago", "Boston"],
-        rare: ["Santa Cruz", "Cinque Terre|cinque terra", "Bologna", "Zagreb", "Split", "Hiroshima", "Nara", "Yokohama", "Kobe", "Nagoya", "Busan|pusan", "Phuket", "Vienna", "Budapest", "Florence|firenze", "Pisa", "Edinburgh|edinborough", "Dubrovnik", "Yellowknife"],
-        deepCut: ["Ljubuški|ljubuski bosnia|lubuski|ljubisky|kravica|kravice|kravica waterfall|kravica waterfalls|kravice waterfall|kravice waterfalls|kravica falls|kravice falls|waterfall|waterfalls|waterfall city|waterfall town|city with the waterfall|city with a waterfall|city with waterfall|city with the waterfalls|town with the waterfall|that city with the waterfall|the city with the waterfall in bosnia|bosnia waterfall", "Kamakura", "Kanazawa", "Miyajima|itsukushima", "Shirakawa-go|shirakawa", "Mostar", "Thessaloniki", "Mountain View", "Portland, Maine|maine|portland me", "Provincetown|ptown", "Newport|newport rhode island|newport ri", "Segovia", "Toledo|toledo spain", "Lucca"],
+        schooler: ["Edinburgh|edinborough", "Mountain View", "Cancún", "Santorini", "Kyoto", "Osaka", "London|london england|london uk", "Bangkok", "Athens", "Portland, Oregon|portland|portland or", "Madrid", "Chicago", "Boston"],
+        rare: ["Santa Cruz", "Cinque Terre|cinque terra", "Bologna", "Zagreb", "Split", "Hiroshima", "Nara", "Yokohama", "Kobe", "Nagoya", "Busan|pusan", "Phuket", "Vienna", "Budapest", "Florence|firenze", "Pisa", "Dubrovnik"],
+        deepCut: ["Yellowknife", "Ljubuški|ljubuski bosnia|lubuski|ljubisky|kravica|kravice|kravica waterfall|kravica waterfalls|kravice waterfall|kravice waterfalls|kravica falls|kravice falls|waterfall|waterfalls|waterfall city|waterfall town|city with the waterfall|city with a waterfall|city with waterfall|city with the waterfalls|town with the waterfall|that city with the waterfall|the city with the waterfall in bosnia|bosnia waterfall", "Kamakura", "Kanazawa", "Miyajima|itsukushima", "Shirakawa-go|shirakawa", "Mostar", "Thessaloniki", "Portland, Maine|maine|portland me", "Provincetown|ptown", "Newport|newport rhode island|newport ri", "Segovia", "Toledo|toledo spain", "Lucca"],
         maxillion: ["Manila"],
       },
     },
@@ -148,10 +154,10 @@ window.MAXILLION_GAME = {
       ignore: ["restaurant", "vancouver", "richmond", "burnaby"],
       not: ["Bella Pizza"], // otherwise it passes as a typo of Belli Pizza
       answers: {
-        plankton: ["McDonald's|mcds|mickey ds|maccas", "A&W|aw", "Cactus Club|cactus|cactus club cafe", "The Keg|keg steakhouse|keg steakhouse and bar", "Din Tai Fung|dtf|din tai feng", "Popeyes|popeyes chicken|popeyes louisiana kitchen", "Five Guys|5 guys|five guys burgers and fries", "Chipotle|chipotle mexican grill", "Jollibee", "Japadog", "Phnom Penh|pnom penh|phnom phen|pnohm penh|phenom penh|phnom pehn|phnom pen", "Miku|miku sushi"],
-        schooler: ["Sushi Hil|sushi hill", "Marugame Udon|marugame", "Tom Sushi|toms sushi", "JINYA Ramen Bar|jinya|jinya ramen", "Ramen Danbo|danbo", "Haidilao|hai di lao|haidilao hot pot|haidilao hotpot|hdl", "Jam Cafe|jam", "Lunch Lady", "Dave's Hot Chicken|daves", "Red Robin|red robin gourmet burgers", "Gyubee|gyubee japanese grill|gyubee bbq", "Big Way|big way hot pot|big way hotpot", "Jerusalem Shawarma", "Liuyishou Hotpot|liuyishou|liuyishou hot pot|liu yi shou|liu yi shou hot pot", "DD Mau", "Chinatown BBQ|chinatown barbecue", "Pizza Coming Soon", "Guu Toramasa|guu|guu izakaya|toramasa", "Kin Kao|kin kao thai|kin kao thai kitchen"],
-        rare: ["Horin Ramen|horin", "Green Leaf Sushi|green leaf", "Zoomak", "Hunnybee Bruncheonette|hunnybee|honeybee|honeybee bruncheonette", "Santo Taco", "Belli Pizza", "Viet Sub", "Song by Kin Kao|song|kin kao song", "Jay Nok|jaynok", "Zab Bite", "Charm|charm thai|charm modern thai", "Carnitas Don Jose|don jose|don jose carnitas", "Between 2 Buns|between two buns", "Tendon Kohaku|kohaku", "Taishoken Ramen|taishoken", "Ramen Gojiro|gojiro", "Ramen Butcher|the ramen butcher", "Sushi California", "Sushi Mura", "Kosoo", "Jeju", "Saku|saku tonkatsu", "Yunqueen Rice Noodles|yunqueen|yunqueen rice noodle", "Nong Geng Ji Hunan Cuisine|nong geng ji|nong geng ji hunan", "John 3:16|john 316 malaysian delights|john 316 malaysian delight", "Pho 37", "Mortadella", "Wildflour|wildflower"],
-        deepCut: ["Asa Sushi|asa", "Aureliana", "Big Guy Sushi|big guy", "Pho Khanh Express|pho khanh", "Bevel", "Dovetail", "Miso Taco", "Pho Tan", "He Made", "Matsuyama", "Pho Anh Vu|anh vu", "Acuyo", "Sushi Lovers|sushi lover", "Hestia Kitchen & Bar|hestia|hestia kitchen", "House of Dawn Steakhouse|house of dawn", "Wo Fung Noodle Express|wo fung|wo fung noodle", "Social Corner", "Dante Italian Sandwich|dante|dante sandwich|dante italian sandwiches|dantes", "Casereccio", "Pressato Sandwich Bar|pressato|pressato sandwich", "Dip Co.|dip company", "Koto Izakaya|koto", "Burdy", "Jeon", "Kalsik Inasal and Noodle Express|kalsik|kalsik inasal|kalsik noodle express", "Loon Fong Hot Pot|loon fong|loon fong hotpot", "Dao Field Noodle Shop|dao field|dao field noodle", "Nobi Nobi Obanzai|nobi nobi", "Oshi Nori", "New Fuji"],
+        plankton: ["Big Way|big way hot pot|big way hotpot", "Haidilao|hai di lao|haidilao hot pot|haidilao hotpot|hdl", "Ramen Danbo|danbo", "Marugame Udon|marugame", "Pho 37", "Sushi Mura", "Between 2 Buns|between two buns", "McDonald's|mcds|mickey ds|maccas", "A&W|aw", "Cactus Club|cactus|cactus club cafe", "The Keg|keg steakhouse|keg steakhouse and bar", "Din Tai Fung|dtf|din tai feng", "Popeyes|popeyes chicken|popeyes louisiana kitchen", "Five Guys|5 guys|five guys burgers and fries", "Chipotle|chipotle mexican grill", "Jollibee", "Japadog", "Phnom Penh|pnom penh|phnom phen|pnohm penh|phenom penh|phnom pehn|phnom pen", "Miku|miku sushi"],
+        schooler: ["John 3:16|john 316 malaysian delights|john 316 malaysian delight", "Saku|saku tonkatsu", "Kosoo", "Sushi California", "Santo Taco", "Dante Italian Sandwich|dante|dante sandwich|dante italian sandwiches|dantes", "Matsuyama", "Miso Taco", "Tom Sushi|toms sushi", "JINYA Ramen Bar|jinya|jinya ramen", "Jam Cafe|jam", "Lunch Lady", "Dave's Hot Chicken|daves", "Gyubee|gyubee japanese grill|gyubee bbq", "Jerusalem Shawarma", "Liuyishou Hotpot|liuyishou|liuyishou hot pot|liu yi shou|liu yi shou hot pot", "DD Mau", "Chinatown BBQ|chinatown barbecue", "Kin Kao|kin kao thai|kin kao thai kitchen"],
+        rare: ["Guu Toramasa|guu|guu izakaya|toramasa", "Pizza Coming Soon", "Red Robin|red robin gourmet burgers", "Sushi Hil|sushi hill", "New Fuji", "Burdy", "Social Corner", "Big Guy Sushi|big guy", "Horin Ramen|horin", "Green Leaf Sushi|green leaf", "Zoomak", "Hunnybee Bruncheonette|hunnybee|honeybee|honeybee bruncheonette", "Belli Pizza", "Viet Sub", "Song by Kin Kao|song|kin kao song", "Jay Nok|jaynok", "Zab Bite", "Charm|charm thai|charm modern thai", "Carnitas Don Jose|don jose|don jose carnitas", "Tendon Kohaku|kohaku", "Taishoken Ramen|taishoken", "Ramen Gojiro|gojiro", "Ramen Butcher|the ramen butcher", "Jeju", "Yunqueen Rice Noodles|yunqueen|yunqueen rice noodle", "Nong Geng Ji Hunan Cuisine|nong geng ji|nong geng ji hunan", "Mortadella", "Wildflour|wildflower"],
+        deepCut: ["Asa Sushi|asa", "Aureliana", "Pho Khanh Express|pho khanh", "Bevel", "Dovetail", "Pho Tan", "He Made", "Pho Anh Vu|anh vu", "Acuyo", "Sushi Lovers|sushi lover", "Hestia Kitchen & Bar|hestia|hestia kitchen", "House of Dawn Steakhouse|house of dawn", "Wo Fung Noodle Express|wo fung|wo fung noodle", "Casereccio", "Pressato Sandwich Bar|pressato|pressato sandwich", "Dip Co.|dip company", "Koto Izakaya|koto", "Jeon", "Kalsik Inasal and Noodle Express|kalsik|kalsik inasal|kalsik noodle express", "Loon Fong Hot Pot|loon fong|loon fong hotpot", "Dao Field Noodle Shop|dao field|dao field noodle", "Nobi Nobi Obanzai|nobi nobi", "Oshi Nori"],
         maxillion: ["L'Abattoir|abattoir|abbatoir|labbatoir|la abattoir"],
       },
     },
