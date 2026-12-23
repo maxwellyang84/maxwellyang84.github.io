@@ -12,6 +12,7 @@ ol, ul { list-style: none; padding: 0; }
 
 #sea, #marks, #crt { position: fixed; inset: 0; width: 100%; height: 100%; }
 #sea { image-rendering: pixelated; }
+#sea, #marks, #crt, header, #tag, nav { translate: 0 var(--slid, 0px); }
 #crt { pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #02081638 2px 4px), radial-gradient(ellipse at 50% 45%, #0000 55%, #02061299); }
 
 /* Boxes with stepped, pixel-cut corners */

@@ -128,6 +128,7 @@
   let shownPoints = 0;
   let counting = 0;
   let falling = 0;
+  let slid = 0; // How far a phone has slid the page up behind its keyboard
 
   // After a dive the depth is already there, so only the score is left to count up.
   function sinkTo(points, animate = true, landed = false) {
@@ -251,6 +252,12 @@
       </form>`);
     const guess = $("guess");
     guess.focus({ preventScroll: true });
+    // Coming back to the box by touch: open the keyboard the same way, without the page jumping.
+    guess.addEventListener("touchend", (e) => {
+      if (document.activeElement === guess) return;
+      e.preventDefault();
+      guess.focus({ preventScroll: true });
+    });
 
     const finish = (found) => {
       dive.rounds.push(found
@@ -284,7 +291,8 @@
     let lastSecond = 6;
     const panel = tag.querySelector(".panel");
     const tick = () => {
-      SCENE.room(panel.getBoundingClientRect()); // It moves with the keyboard and with corrections
+      const words = panel.getBoundingClientRect(); // It moves with the keyboard and with corrections
+      SCENE.room({ top: words.top - slid, left: words.left });
       const left = Math.max(0, dive.deadline - Date.now());
       const second = Math.ceil(left / 1000);
       $("left").style.width = (left / (GAME.seconds * 10)) + "%";
@@ -585,13 +593,20 @@
   // Keep the tag above a phone's on-screen keyboard.
   const view = window.visualViewport;
   if (view) {
+    const root = document.documentElement;
     const fit = () => {
-      const hidden = Math.max(0, window.innerHeight - view.height - view.offsetTop);
-      document.documentElement.style.setProperty("--keyboard", hidden + "px");
-      document.body.classList.toggle("typing", hidden > 120);
+      const hidden = Math.max(0, Math.max(innerHeight, root.clientHeight) - view.height * view.scale);
+      const typing = hidden > 120;
+      // Tapping the box makes an iPhone slide the page up behind the keyboard, so slide everything back into sight.
+      slid = typing ? Math.max(0, view.offsetTop) : 0;
+      root.style.setProperty("--keyboard", hidden + "px");
+      root.style.setProperty("--slid", slid + "px");
+      document.body.classList.toggle("typing", typing);
     };
     view.addEventListener("resize", fit);
     view.addEventListener("scroll", fit);
+    // Some phones only settle after the last event.
+    for (const type of ["focusin", "focusout"]) addEventListener(type, () => setTimeout(fit, 400));
   }
 
   sinkTo(score(), false);

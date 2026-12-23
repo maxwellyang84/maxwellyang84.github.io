@@ -10,8 +10,10 @@ window.MAXILLION_SOUND = (() => {
   try { muted = localStorage.getItem("maxillion:muted") === "1"; } catch { /* private mode */ }
 
   function setUp() {
+    try { navigator.audioSession.type = "ambient"; } catch { /* only iPhones have this: play alongside other apps */ }
     ctx = new AudioContext();
     out = ctx.createGain();
+    out.gain.value = muted ? 0 : 1;
     const limit = ctx.createDynamicsCompressor();
     out.connect(limit).connect(ctx.destination);
     echo = ctx.createDelay(1);
@@ -24,6 +26,28 @@ window.MAXILLION_SOUND = (() => {
     const data = hiss.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+
+  // Phones stop the sound when the player leaves, and may only bring it back during a tap.
+  // Sometimes it claims to be running with its clock stopped, and then only a new one will do.
+  let clock = null; // Where the clock stood when the player came back
+  function wake() {
+    if (muted) return;
+    try {
+      const stopped = ctx && clock !== null && (ctx.state !== "running" || ctx.currentTime === clock);
+      clock = null;
+      if (stopped) { ctx.close().catch(() => {}); ctx = null; }
+      if (!ctx) setUp();
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+    } catch { /* no sound available */ }
+  }
+  for (const type of ["touchend", "click", "keydown"]) addEventListener(type, wake, true);
+  const back = () => {
+    if (document.hidden || !ctx) return;
+    clock = ctx.currentTime;
+    if (!muted) ctx.resume().catch(() => {}); // Some phones allow it straight away
+  };
+  document.addEventListener("visibilitychange", back);
+  addEventListener("pageshow", back);
 
   // One tone, sliding from `freq` to `to`.
   function tone(freq, at, length, { type = "triangle", to = freq, volume = 0.12, attack = 0.006, wet = true } = {}) {
@@ -97,10 +121,10 @@ window.MAXILLION_SOUND = (() => {
 
   return {
     play(name, detail) {
-      if (muted) return;
+      if (muted || document.hidden) return;
       try {
         if (!ctx) setUp();
-        ctx.resume();
+        ctx.resume().catch(() => {});
         EFFECTS[name](detail);
       } catch { /* no sound available */ }
     },
