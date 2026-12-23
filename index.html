@@ -22,7 +22,7 @@
 <!-- js/street.js turns these into stops. data-x is where each one stands on the street and
      data-view is the stretch to keep in sight while the sprite is stopped there;
      data-group is the part of the street it belongs to; data-snap is the corner of the
-     drawing to use as its picture. -->
+     drawing to use as its picture, and how much of it if not 44. -->
 <nav id="stops" aria-label="Stops along the street"></nav>
 <main>
   <section data-x="166" data-view="110,287" data-group="Full time" data-name="Stripe">
@@ -51,39 +51,46 @@
       <p class="soft">Earlier jobs: lead developer on an e-commerce platform POC for Powerhouse Building Solutions, and an Android app for the Canadian Food Inspection Agency.</p>
     </div>
   </section>
-  <section data-x="880" data-view="892,994" data-group="School" data-name="greenEats">
-    <img src="images/greeneats.png" alt="The greenEats logo">
-    <div>
-      <h2>greenEats</h2>
-      <p>An app that keeps groceries from going to waste. Scan a receipt or just say what you bought, and it suggests recipes for whatever is about to expire.</p>
-      <p class="soft">1st of 145 teams, nwHacks 2020. Java, Android, Google Cloud, Azure, Standard Library.</p>
-      <a href="https://devpost.com/software/greeneats">See it on Devpost</a>
-    </div>
-  </section>
-  <section data-x="1106" data-view="1050,1214" data-group="School" data-name="Parking">
-    <img src="images/ml-robot.jpg" alt="The simulated course from above">
-    <div>
-      <h2>Parking course</h2>
-      <p>A simulated robot that drives itself around a parking course and reads licence plates as it goes, using computer vision and a neural network.</p>
-      <p class="soft">3rd of 20 teams, 2019. Python, ROS, Gazebo, OpenCV, TensorFlow, Keras.</p>
-      <a href="https://github.com/maxwellyang84/enph353-ubc-parkingrobot-competition">See the code</a>
-    </div>
-  </section>
-  <section data-x="1326" data-view="1238,1376" data-group="School" data-name="Hedwig">
-    <img src="images/hedwig.jpg" alt="Hedwig, a wooden robot with its name laser-cut into the side">
-    <div>
-      <h2>Hedwig</h2>
-      <p>A fully autonomous robot, designed and built from scratch to collect the Infinity Stones and put them in Thanos' glove. I led the software: PID control for driving, and two STM32 boards talking to each other to move the arm.</p>
-      <p class="soft">2nd of 16 teams, UBC Engineering Physics Robot Competition, 2019. C++, STM32, Onshape.</p>
-      <a href="https://github.com/maxwellyang84/Team9-Robot">See the code</a>
-    </div>
-  </section>
-  <section data-x="1480" data-view="1422,1526" data-group="School" data-name="UBC">
-    <img data-snap="1441,0" alt="The UBC clock tower in the rain">
+  <section data-x="906" data-view="862,976" data-group="UBC" data-name="UBC">
+    <img data-snap="887,0" alt="The UBC clock tower in the rain">
     <div>
       <h2>UBC</h2>
       <p>I studied Engineering Physics here, with a minor in honours mathematics.</p>
       <p class="soft">I made the first version of this site in 2020, during a lockdown full of Animal Crossing and Super Smash Bros.</p>
+    </div>
+  </section>
+  <section data-x="1170" data-view="1047,1262" data-group="UBC" data-name="Life Building">
+    <img data-snap="1167,20,96" alt="The front of the UBC Life Building">
+    <div>
+      <h2>UBC Life Building</h2>
+      <p>One of the main buildings I worked in, right beside the Nest. My school projects are set up inside, so head on in.</p>
+    </div>
+  </section>
+  <section data-x="1284" data-view="1296,1398" data-group="School projects" data-name="greenEats">
+    <img src="images/greeneats.png" alt="The greenEats logo">
+    <div>
+      <h2>greenEats</h2>
+      <p>An app that keeps groceries from going to waste. Scan a receipt or just say what you bought, and it suggests recipes for whatever is about to expire.</p>
+      <p class="soft">Student hackathon project: 1st of 145 teams, nwHacks 2020. Java, Android, Google Cloud, Azure, Standard Library.</p>
+      <a href="https://devpost.com/software/greeneats">See it on Devpost</a>
+    </div>
+  </section>
+  <section data-x="1472" data-view="1416,1580" data-group="School projects" data-name="Parking">
+    <img src="images/ml-robot.jpg" alt="The simulated course from above">
+    <div>
+      <h2>Parking course</h2>
+      <p>A simulated robot that drives itself around a parking course and reads licence plates as it goes, using computer vision and a neural network.</p>
+      <p class="soft">School project for ENPH 353: 3rd of 20 teams, 2019. Python, ROS, Gazebo, OpenCV, TensorFlow, Keras.</p>
+      <a href="https://github.com/maxwellyang84/enph353-ubc-parkingrobot-competition">See the code</a>
+    </div>
+  </section>
+  <section data-x="1692" data-view="1604,1742" data-group="School projects" data-name="Hedwig">
+    <img src="images/hedwig.jpg" alt="Hedwig, a wooden robot with its name laser-cut into the side">
+    <div>
+      <h2>Hedwig</h2>
+      <p>A fully autonomous robot, designed and built from scratch to collect the Infinity Stones and put them in Thanos' glove. I led the software: PID control for driving, and two STM32 boards talking to each other to move the arm.</p>
+      <p class="soft">School project: 2nd of 16 teams, UBC Engineering Physics Robot Competition, 2019. C++, STM32, Onshape.</p>
+      <a href="https://github.com/maxwellyang84/Team9-Robot">See the code</a>
     </div>
   </section>
 </main>
@@ -173,7 +180,7 @@
 
 <script src="krillion/sprites.js?v=2"></script>
 <script src="js/team.js?v=2"></script>
-<script src="js/street.js?v=6"></script>
+<script src="js/street.js?v=7"></script>
 <script src="js/wrapped.js"></script>
 <script src="js/films.js"></script>
 </body>
