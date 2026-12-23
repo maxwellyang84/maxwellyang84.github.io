@@ -485,7 +485,7 @@
     const stop = { el, x: +el.dataset.x, view: el.dataset.view.split(",").map(Number), button: document.createElement("button") };
     stop.button.type = "button";
     stop.button.textContent = el.dataset.name;
-    stop.button.addEventListener("click", () => { me.to = stop.x + 34; show(stop); });
+    stop.button.addEventListener("click", (e) => { me.to = stop.x + 34; show(stop); if (e.detail) stop.button.blur(); }); // After a click or tap, the space bar is for jumping again
     group(el.dataset.group).append(stop.button);
     const img = el.querySelector("img[data-snap]");
     if (img) {
@@ -498,7 +498,7 @@
   });
   const hint = document.createElement("p");
   hint.className = "soft";
-  hint.textContent = matchMedia("(max-width: 640px), (pointer: coarse)").matches ? "Tap the street to walk, or hold to steer." : "Use the arrow keys, or click the street, to walk.";
+  hint.textContent = matchMedia("(max-width: 640px), (pointer: coarse)").matches ? "Tap the street to walk, hold to steer, double tap to jump." : "Use the arrow keys, or click the street, to walk. Space to jump.";
   nav.append(hint);
 
   let near = null;
@@ -525,7 +525,7 @@
   addEventListener("resize", fit);
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
-  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0 };
+  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0, hop: 0, rise: 0 };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The camera follows the sprite, then slides over to fit the whole section in once it stops.
@@ -558,7 +558,7 @@
     v.save();
     v.translate(Math.round(me.x - cam), Math.round(G - 24 + me.y));
     if (me.dir < 0 && me.sit < 1 && !posed) v.scale(-1, 1);
-    if (me.dive) v.drawImage(KICK, -12, 0);
+    if (me.dive || (me.hop && !me.sit && !posed)) v.drawImage(KICK, -12, 0);
     else if (me.sit >= 1) { // In bed, with the laptop on his knees
       const type = still ? 0 : Math.floor(t / 170) % 2;
       v.drawImage(Math.floor(t / 150) % 26 === 0 ? BLINK : REST, 0, 0, 24, 26, -12, 0, 24, 26);
@@ -595,7 +595,8 @@
       const mate = mates[i];
       if (!mate.out) continue;
       const img = posed ? mate.art.pose : mate.art.walk, x = Math.round(mate.x - cam) - 16;
-      const y = G + 5 - img.height - Math.round(5 * (1 - mate.out)) - (mate.step && Math.floor(t / 110) % 2 ? 1 : 0);
+      const y = G + 5 - img.height - Math.round(5 * (1 - mate.out) + (posed ? me.hop : 0)) - // They jump for the photo with him
+        (mate.step && Math.floor(t / 110) % 2 ? 1 : 0);
       v.globalAlpha = mate.out; v.drawImage(img, x, y); v.globalAlpha = 1;
     }
   }
@@ -653,7 +654,7 @@
     v.restore();
   }
   function drawSpots(cam) {
-    if (bot.sees) spot(Math.round(me.x - cam) - 13, G - 25, 26, 31, "PERSON");
+    if (bot.sees) spot(Math.round(me.x - cam) - 13, G - 25 - Math.round(me.hop), 26, 31, "PERSON");
     else if (bot.reads) spot(Math.round(bot.reads.x - cam) - 6, G - 7, 12, 5, bot.reads.plate, G - 22);
   }
   const LAYERS = [4, 5, 3].map((n, i) => Array.from({ length: n }, (_, k) => [32 + i * 14, 15 + Math.round((k - (n - 1) / 2) * 5)]));
@@ -745,13 +746,19 @@
   }
   function dive() {
     if (me.dive) return;
-    me.dive = 1;
+    me.dive = 1; me.from = me.y;
     setTimeout(() => { location.href = "krillion/"; }, still ? 0 : 750); // Timed, so a slow phone still gets there
+  }
+
+  function jump() {
+    if (me.dive || me.hop) return;
+    me.rise = me.inside || me.room ? 1.6 : 2.9; // There is a ceiling at home
+    me.hop = .01;
   }
 
   function move(dt) {
     if (me.dive) { // Off the end of the pier, into the game
-      me.dive += dt; me.x += .7 * dt; me.y = -2.1 * me.dive + .11 * me.dive ** 2;
+      me.dive += dt; me.x += .7 * dt; me.y = me.from - 2.1 * me.dive + .11 * me.dive ** 2;
       return me.y < 60;
     }
     const ahead = finger === null ? 0 : cam + finger - me.x, lead = Math.abs(ahead) > 10 ? Math.sign(ahead) : 0;
@@ -788,10 +795,11 @@
       else me.here += dt;
     } else me.here = 0;
     moveTeam(dt); moveBot(dt); moveArm(dt);
-    me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7;
+    if (me.hop) { me.hop = Math.max(0, me.hop + me.rise * dt); me.rise -= .16 * dt; }
+    me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7 - me.hop;
     if (me.x > EDGE) dive();
     const closest = closestTo(me.to); // Where he is headed, not what he passes on the way
-    if (closest !== near && (push || Math.abs(me.to - me.x) < 60)) show(closest);
+    if (closest !== near && performance.now() - tap.at > TWICE && (push || Math.abs(me.to - me.x) < 60)) show(closest);
     return true;
   }
 
@@ -904,14 +912,37 @@
   addEventListener("pointercancel", letGo); // The page is scrolling instead
   view.addEventListener("contextmenu", (e) => { if (touch) e.preventDefault(); });
 
+  // A double tap makes him jump, anywhere but on a button or a link. The first tap may have changed where he is
+  // headed, so the second changes it back. More quick taps make more jumps.
+  const TWICE = 330, tap = { at: -TWICE, x: 0, y: 0 };
+  let press = null, plan = 0, doubled = false, soon = 0;
+  addEventListener("pointerdown", (e) => {
+    clearTimeout(soon);
+    press = e.isPrimary && !e.button && !e.target.closest("a, button, dialog") ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
+  });
+  addEventListener("pointercancel", () => { press = null; });
+  addEventListener("pointerup", (e) => {
+    const at = performance.now(), quick = press && at - press.at < 300 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 12;
+    press = null;
+    doubled = quick && at - tap.at < TWICE && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 70;
+    if (doubled) { me.to = plan; jump(); } else plan = me.to;
+    Object.assign(tap, { at: quick ? at : -TWICE, x: e.clientX, y: e.clientY });
+  });
+
   view.addEventListener("click", (e) => {
     const x = cam + e.offsetX / scale, y = e.offsetY / scale;
     const onMe = Math.abs(x - me.x) < 14 && y > G - 27 + me.y && y < G + 8;
-    if (steered) return;
-    if (onMe) dive(); // Into the nearest puddle, and the game
+    if (steered || doubled) return;
+    // These wait to see whether a second tap makes it a jump: diving in, getting out of bed and leaving the team photo
+    if (onMe) soon = setTimeout(dive, TWICE); // Into the nearest puddle, and the game
+    else if (me.inside || me.here) soon = setTimeout(() => { me.to = x; }, TWICE);
     else me.to = x;
   });
   addEventListener("keydown", (e) => { if (KEYS[e.key] && !document.querySelector("dialog[open]") && !e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.key); e.preventDefault(); } });
+  addEventListener("keydown", (e) => { // The space bar still presses buttons, and scrolls once the street is out of sight
+    if (e.key !== " " || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("button, dialog") || document.querySelector("dialog[open]") || view.getBoundingClientRect().bottom < 40) return;
+    e.preventDefault(); jump();
+  });
   addEventListener("keyup", (e) => held.delete(e.key));
   addEventListener("blur", () => held.clear());
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // Coming back from the game
