@@ -2,7 +2,7 @@
 
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 [hidden] { display: none !important; }
-body { background: #2b343a; color: #eef2ee; font: 24px/1.25 "Jersey 20", "Trebuchet MS", sans-serif; min-height: 100vh; }
+body { background: #2b343a; color: #eef2ee; font: 24px/1.25 "Jersey 20", "Trebuchet MS", sans-serif; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
 html { touch-action: manipulation; } /* A double tap is a jump, not a zoom */
 html:has(dialog[open]) { overflow: hidden; }
 a { color: var(--lit); text-underline-offset: 4px; }
@@ -10,10 +10,12 @@ a:hover { color: #fff; }
 :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px; }
 h1, h2, h3 { font-weight: 400; }
 
-header { background: var(--sky); color: #1f2a30; padding: 20px var(--edge) 6px; }
+header { background: var(--sky); color: #1f2a30; padding: 28px var(--edge) 6px; } /* With the footer's, this leaves 40px from the letters to either end of the page */
 h1 { font-size: clamp(40px, 5vw, 60px); line-height: 1; }
-header p { margin-top: 6px; }
+header p { margin-top: 6px; text-wrap: balance; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
 header a { color: inherit; white-space: nowrap; }
+.top a { padding: 8px 0; }
 header a:hover { color: #000; }
 .night header { color: #eef2ee; }
 .night header a:hover { color: var(--lit); }
@@ -23,25 +25,34 @@ header a:focus-visible { outline-color: #1f2a30; }
 .street { position: relative; height: 54vh; min-height: 300px; overflow: hidden; background: var(--sky); margin-top: -1px; }
 .street canvas { display: block; position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-nav { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px; padding: 14px var(--edge) 0; }
-nav div { position: relative; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 34px; }
-nav div::before { content: attr(data-name); position: absolute; top: 0; left: 0; white-space: nowrap; color: #8fd3b0; }
-nav p { padding-bottom: 8px; }
+/* Fades out once he has moved */
+.street p { position: absolute; left: 0; right: 0; bottom: 5px; padding: 0 10px; text-align: center; font-size: 22px; line-height: 1.1; color: #eef2ee; text-shadow: 0 2px #1c2226; pointer-events: none; transition: opacity .6s, visibility .6s; }
+.street .done { opacity: 0; visibility: hidden; }
+
+/* One line of names. Where it does not fit it swipes sideways, and the faded edge shows there is more. */
+nav { --fade: 48px; position: relative; display: flex; gap: 44px; padding: 32px var(--fade) 4px var(--edge); overflow-x: auto; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #0000, #000 var(--edge) calc(100% - var(--fade)), #0000); mask: linear-gradient(90deg, #0000, #000 var(--edge) calc(100% - var(--fade)), #0000); }
+nav::-webkit-scrollbar { display: none; }
+nav div { display: flex; flex: none; gap: 26px; }
 button { font: inherit; color: inherit; background: #3d484f; border: 0; border-radius: 0; min-height: 44px; padding: 6px 16px 9px; cursor: pointer; box-shadow: inset 0 -4px #1c2226; }
 button:hover { background: #4b585f; }
-button[aria-pressed=true] { background: #eef2ee; color: #1c2226; box-shadow: inset 0 -4px var(--sky); }
+nav button { position: relative; flex: none; white-space: nowrap; color: #b4c2c6; padding: 6px 0 10px; }
+nav button, nav button:hover { background: none; box-shadow: none; }
+nav button::before { content: ""; position: absolute; inset: 0 -11px; } /* Easier to tap */
+nav button:hover { color: #fff; }
+nav button[aria-pressed=true] { color: #fff; background: linear-gradient(var(--lit) 0 0) bottom / 100% 4px no-repeat; }
 
-main { min-height: 236px; }
-section { display: grid; grid-template-columns: 150px minmax(0, 40em); gap: 24px; align-items: start; padding: 20px var(--edge) 24px; }
+main { min-height: 270px; flex-grow: 1; } /* On tall screens the spare room goes above the links, not under them */
+section { display: grid; grid-template-columns: 150px minmax(0, 40em); gap: 36px; align-items: start; padding: 36px var(--edge) 44px; }
 section img { width: 150px; aspect-ratio: 1; object-fit: cover; }
 section img[data-snap] { image-rendering: pixelated; }
 section .logo { object-fit: contain; background: #fdf8f3; padding: 14px; }
 h2 { font-size: 32px; line-height: 1.1; margin-bottom: 6px; }
-section p + p { margin-top: 6px; }
+section h2 { font-size: 38px; margin-bottom: 10px; }
+section p + p { margin-top: 10px; }
 section a { display: inline-block; padding: 8px 0; }
 .soft { color: #b4c2c6; }
 
-footer { display: flex; flex-wrap: wrap; gap: 4px 28px; padding: 0 var(--edge) 32px; }
+footer { display: flex; flex-wrap: wrap; gap: 4px 28px; padding: 0 var(--edge) 28px; }
 footer a { padding: 8px 0; }
 
 /* ---------- The quick version (quick.html) ---------- */
@@ -132,12 +143,15 @@ h4 { font-weight: 400; font-size: 26px; line-height: 1.1; }
 }
 @media (max-width: 640px) {
   body { font-size: 21px; }
+  header { padding-top: 23px; }
+  footer { padding-bottom: 20px; }
   .street { height: 42vh; }
-  nav button { padding: 6px 10px 9px; }
-  nav { gap: 10px 18px; }
-  nav p { padding: 0; }
+  .street p { font-size: min(18px, 4.6vw); bottom: 3px; }
+  nav { gap: 32px; padding-top: 20px; }
+  nav div { gap: 22px; }
   section .logo { padding: 8px; }
-  section { grid-template-columns: 84px minmax(0, 1fr); gap: 16px; }
+  section { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; padding-top: 26px; padding-bottom: 32px; }
+  section h2 { font-size: 32px; }
   section img { width: 84px; }
   .quick dl > div { display: block; }
   .quick dd.when { padding: 0; }
