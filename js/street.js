@@ -8,6 +8,8 @@
   const G = 116;      // where the ground starts
   const PIER = 1822;  // where the street meets the water
   const EDGE = 1876;  // end of the pier
+  const CLOCK = [909, 20]; // the middle of the clock at UBC
+  const FINE = 3;     // canvas pixels to each street pixel, so the poster and the clock can have more detail
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
@@ -35,13 +37,19 @@
   const [world, wg] = make(W, G);
   let g = wg; // What is being drawn on: the street, or for a while the inside of the Life Building
   const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", D: "110101101101110", W: "1000110001101011101110001", K: "101110100110101", B: "110101110101110", X: "101101010101101", J: "001001001101111", 0: "111101101101111", 1: "010110010010111", 3: "111001011001111", 5: "111100111001111", 8: "111101111101111", 9: "111101111001111", "%": "101001010100101", " ": "000000000000000" };
+  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", D: "110101101101110", W: "1000110001101011101110001", K: "101110100110101", B: "110101110101110", X: "101101010101101", J: "001001001101111", V: "101101101101010", 0: "111101101101111", 1: "010110010010111", 2: "111001111100111", 3: "111001011001111", 4: "101101111001001", 5: "111100111001111", 6: "111100111101111", 7: "111001001001001", 8: "111101111101111", 9: "111101111001111", "%": "101001010100101", " ": "000000000000000" };
   const wide = (ch) => GLYPH[ch].length / 5; // Every letter is five pixels tall
   const write = (t, x, y, c, s = 1) => { for (const ch of t) { [...GLYPH[ch]].forEach((b, n) => b === "1" && r(c, x + n % wide(ch) * s, y + Math.floor(n / wide(ch)) * s, s, s)); x += (wide(ch) + 1) * s; } };
   const fir = (x, h) => {
     r("#3a2f2c", x - 1, G - 6, 3, 6);
     for (let i = 0; i < h; i++) { const w = 1 + Math.floor((i % 9) * .55 + i * .17); r("#2f5146", x - w, G - 5 - h + i, w * 2 + 1, 1); r("#3f6a59", x - w, G - 5 - h + i, w, 1); }
   };
+  function drawHands(c, x, y) { // The clock tells the visitor's own time, like the sky does
+    const d = now(), minutes = d.getHours() * 60 + d.getMinutes(), third = (n) => Math.round(n * FINE) / FINE;
+    c.fillStyle = "#3a3834";
+    for (const [turn, long, thick] of [[minutes / 720, 3.4, 4 / 3], [minutes / 60, 5.7, 2 / 3]]) for (let i = 0; i <= long; i += 1 / FINE)
+      c.fillRect(x + third(Math.sin(turn * 2 * Math.PI) * i) - thick / 2, y - third(Math.cos(turn * 2 * Math.PI) * i) - thick / 2, thick, thick);
+  }
   const lamps = [], shine = []; // Where the lamps are, and signs that light up at night
   const across0 = () => g.getTransform().e;
   // A tree that changes with the seasons: blossom, green, orange, then bare
@@ -95,7 +103,7 @@
   const TALL = {
     F: "1111100010001110100010001000", U: "1001100110011001100110010110", L: "1000100010001000100010001111", T: "11111001000010000100001000010000100",
     I: "1111111", M: "10001110111010110101100011000110001", E: "1111100010001110100010001111", N: "1001110111011011101110011001", R: "1110100110011110101010011001",
-    S: "0111100010000110000100011110", H: "1001100110011111100110011001", P: "1110100110011110100010001000", C: "0110100110001000100010010110", O: "0110100110011001100110010110", B: "1110100110011110100110011110", " ": "00000000000000",
+    S: "0111100010000110000100011110", H: "1001100110011111100110011001", P: "1110100110011110100010001000", C: "0110100110001000100010010110", O: "0110100110011001100110010110", B: "1110100110011110100110011110", A: "0110100110011111100110011001", V: "10001100011000110001010100101000100", " ": "00000000000000",
   };
   const gate = (name, x) => {
     const top = G - 62, w = [...name].reduce((sum, ch) => sum + TALL[ch].length / 7 + 1, 5);
@@ -218,25 +226,30 @@
   g.setTransform(1, 0, 0, 1, 86, 0);
   r("#8f8a80", 782, 82, 104, 34); r("#a09b90", 782, 82, 104, 3); r("#6f6a62", 782, 85, 104, 1); for (let i = 0; i < 12; i++) r(rnd() > .4 ? "#ffdf9a" : "#5f7078", 788 + i * 8, 90, 5, 14); r("#7c776e", 782, 108, 104, 8);
   r("#b9b4a8", 812, 4, 22, 112); r("#cbc6ba", 812, 4, 5, 112); r("#9b968b", 829, 4, 5, 112); r("#5b574f", 819, 34, 3, 78); r("#5b574f", 825, 34, 2, 78); r("#a39e92", 810, 2, 26, 3);
-  r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); r("#3a3834", 822, 15, 2, 6); r("#3a3834", 822, 20, 5, 2); shine.push([902, 13, 14, 14]);
+  r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); for (const [x, y] of [[822, 14], [827, 19], [822, 25], [817, 19]]) r("#a39b82", x, y, x === 822 ? 2 : 1, x === 822 ? 1 : 2); shine.push([902, 13, 14, 14]);
   g.setTransform(1, 0, 0, 1, 0, 0); // From here on, everything is placed by its spot on the whole street
   leafy(986, 54);
 
-  // The Nest: a tall glass hall under a zigzag timber roof, and a brown block standing on round columns
-  r("#ffd98f", 1048, 40, 64, 76); r("#fff1c9", 1048, 86, 64, 3); r("#edbb6d", 1048, 110, 64, 6);
-  for (let i = 0; i < 64; i++) for (let y = 44; y < 84; y++) if ((i * 2 + y) % 31 < 9) r("#e3d3a4", 1048 + i, y, 1, 1);
-  for (let i = 0; i < 64; i += 2) r("#f3dfae", 1048 + i, 44, 1, 66);
-  for (const y of [62, 84]) { r("#6f96a8", 1048, y, 64, 2); r("#4f7385", 1048, y + 2, 64, 1); }
-  for (let i = 0; i < 8; i++) { r("#b27338", 1048 + i * 9, 40, 2, 76); r("#d3954f", 1048 + i * 9, 40, 1, 76); }
-  for (let i = 0; i < 66; i++) { const h = Math.round(Math.abs(i % 13 - 6) * .95); r("#c67d3e", 1047 + i, 30 + h, 1, 12 - h); r("#8f5527", 1047 + i, 41, 1, 1); r("#f4f5f1", 1047 + i, 29 + h, 1, 1); if (i % 13 > 6) r("#a9662e", 1047 + i, 30 + h, 1, 11 - h); }
-  person(1062, 104, "#a8584a"); person(1078, 104, "#5a6f9c"); person(1097, 78, "#5f7d56"); person(1069, 56, "#6b5b8c");
-  r("#5b4740", 1002, 46, 46, 36); r("#75605a", 1002, 46, 46, 1); r("#46352f", 1002, 80, 46, 2);
-  for (let i = 0; i < 9; i++) for (const y of [51, 65]) r(rnd() > .45 ? "#a9d3d8" : "#ffe2a0", 1005 + i * 5, y, 2, 11);
-  r("#ffdf9a", 1008, 82, 40, 34); r("#fff1c9", 1008, 82, 40, 2); r("#edbb6d", 1008, 110, 40, 6); for (let i = 0; i < 5; i++) r("#59656b", 1008 + i * 10, 82, 1, 34);
-  for (const x of [1003, 1023, 1043]) { r("#b8b6ae", x, 82, 4, 34); r("#d2d0c8", x, 82, 1, 34); r("#8f8d85", x + 3, 82, 1, 34); }
-  r("#17305c", 1009, 87, 20, 9); write("NEST", 1011, 89, "#fffffe");
-  for (let i = 0; i < 8; i++) { const n = 27 - i * 3; r(i % 2 ? "#5d8a5b" : "#547f53", 1086 - n, 115 - i, n * 2, 1); }
-
+  // The Nest: a tall glass hall under a folded timber roof, and a dark block standing on round columns
+  const NEST = 1002, NESTDOORS = [[1008, 15], [1098, 12]]; // Where it starts, and its two doors
+  r("#ffd98f", 1048, 40, 64, 24); r("#ffdf9a", 1048, 64, 64, 22); r("#ffe9b8", 1048, 86, 64, 30); r("#edbb6d", 1048, 112, 64, 4);
+  for (let i = 0; i < 4; i++) r("#f3dfae", 1056 + i * 16, 40, 1, 72); for (const y of [55, 75, 98]) r("#f3dfae", 1048, y, 64, 1); // Thin bars
+  for (const y of [62, 83]) { r("#6f96a8", 1048, y, 64, 1); r("#4f7385", 1048, y + 1, 64, 2); } // Floors
+  person(1086, 77, "#5f7d56"); person(1059, 56, "#6b5b8c");
+  for (let i = 0; i < 5; i++) { r("#b27338", Math.min(1110, 1048 + i * 16), 40, 2, 76); r("#d3954f", Math.min(1110, 1048 + i * 16), 40, 1, 76); }
+  for (let i = 0; i < 64; i++) { // Each fold climbs quickly, then slopes away, with a pale edge. The glass comes to a point underneath.
+    const u = i % 16, top = Math.round(u < 4 ? 35 - u * 2.4 : 26 + (u - 4) * .82), glass = Math.round(51 - Math.min(u, 15 - u));
+    r(u < 4 ? "#9c5f2d" : "#c67d3e", 1048 + i, top, 1, glass - top); r("#8f5527", 1048 + i, glass - 1, 1, 1);
+    r("#eef2f0", 1048 + i, top - 1, 1, u < 4 ? 3 : 2);
+  }
+  r("#eef2f0", 1112, 34, 1, 2);
+  r("#51434a", NEST, 46, 46, 34); r("#6a5a62", NEST, 46, 46, 1); r("#f1ede4", NEST, 80, 46, 2);
+  for (let i = 0; i < 9; i++) for (const y of [50, 62]) { const on = rnd() > .45; if (i < 7) { r(on ? "#ffe2a0" : "#8fb3bf", 1006 + i * 6, y, 2, 9); } }
+  write("NEST", 1030, 74, "#fffffe");
+  r("#ffe9b8", 1008, 82, 40, 34); r("#edbb6d", 1008, 112, 40, 4); for (const x of [1033, 1040]) r("#f3dfae", x, 82, 1, 30); r("#f3dfae", 1028, 98, 20, 1); person(1036, 106, "#5a6f9c");
+  for (const x of [1003, 1023, 1044]) { r("#c4c1b8", x, 82, 4, 34); r("#dedbd3", x, 82, 1, 34); r("#a19e95", x + 3, 82, 1, 34); }
+  for (const [x, w] of NESTDOORS) { r("#3a4247", x - 1, 87, w + 2, 29); r("#ffe2a3", x, 88, w, 28); r("#dba765", x, 112, w, 4); r("#3a4247", x + Math.floor(w / 2), 88, 1, 28); }
+  for (let i = -23; i <= 23; i++) { const n = Math.round(7 * Math.sqrt(1 - (i / 24) ** 2)); r("#547f53", 1072 + i, G - n, 1, n); r("#6b9a62", 1072 + i, G - n, 1, 1); } // The grassy mound
   // The square between them, with a bench around a glass skylight
   for (let i = 0; i < 10; i++) { r("#9dbcc6", 1131 - i, 100 + i, i + 1, 1); r("#d3e4e9", 1132, 100 + i, i + 1, 1); } r("#5d6b70", 1131, 100, 1, 10);
   r("#d2934c", 1118, 109, 28, 3); r("#a86f35", 1118, 112, 28, 1); r("#6b4c3a", 1121, 113, 3, 3); r("#6b4c3a", 1140, 113, 3, 3);
@@ -258,6 +271,7 @@
   r("#1c7f8c", LIFE + 2, 77, 5, 17); r("#f0b04a", LIFE + 3, 80, 3, 3); r("#e8743b", LIFE + 9, 77, 5, 17); r("#2f3f7a", LIFE + 10, 86, 3, 4);
   for (const [x, w] of [[FRONT - 12, 25], [BACK - 9, 19]]) { r("#1a1f22", x, 73, w, 43); r("#ffe2a3", x + 1, 77, w - 2, 39); r("#fff3d0", x + 1, 77, w - 2, 3); r("#dba765", x + 1, 111, w - 2, 5); r("#1a1f22", x + (w - 1) / 2, 77, 1, 39); r("#1f9490", x + 1, 74, w - 2, 2); }
   leafy(1784, 44); fir(1803, 28);
+  const BEACON = EDGE - 10; lamp(BEACON); // Hangs over the end of the pier
 
   // Inside: timber walls, teal panels and yellow steel braces, with the school projects set out along the hall
   const [hall, hg] = make(END - HALL, G - 35);
@@ -291,11 +305,103 @@
   // The workshop, where Hedwig works
   r("#8a6a48", 602, 62, 112, 54); r("#4f4437", 604, 64, 108, 44); r("#5b4f41", 604, 69, 108, 14); r("#6d5a45", 604, 64, 108, 3); r("#3a332c", 604, 108, 108, 8);
   r("#cfc7b4", 606, 113, 104, 1); // The line it follows
+
+  // Inside the Nest: a TV with the game on, and the counter of Blue Chip Cafe. It has the finer pixels too.
+  const HOCKEY = now().getMonth() > 8 || now().getMonth() < 4; // The Canucks through the winter, the Whitecaps in summer
+  const cookie = (kind, R, bites = 0) => { // Kinds: chocolate with a slab of white chocolate, candy, and chocolate chip
+    const n = R * 2 + 1, [c, cg] = make(n, n), [base, light, dark] = [["#5f3727", "#7a4a38", "#44251a"], ["#d79d58", "#e8b873", "#b67c3c"], ["#cf9350", "#e2ae6a", "#a96f35"]][kind];
+    const p = (color, x, y, w = 1, h = 1) => { cg.fillStyle = color; cg.fillRect(x, y, w, h); };
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R + R * .6) p(x + y > R * .8 ? dark : x + y < -R * .7 || (x * 7 + y * 5 + 99) % 11 === 0 ? light : base, x + R, y + R);
+    const at = (f) => Math.round(f * n), bit = Math.max(1, Math.round(n / 7));
+    if (kind === 0) { p("#d9c08a", at(.28), at(.3), at(.46), at(.38)); p("#f6ebc8", at(.28), at(.3), at(.42), at(.32)); }
+    else [[.3, .2], [.62, .16], [.16, .5], [.46, .44], [.74, .46], [.3, .74], [.6, .72]].forEach(([x, y], i) => p(kind === 1 ? ["#e8433f", "#ffd23f", "#3f9e5f", "#ff8a2b", "#4a8dff", "#ff8fb0", "#ffd23f"][i] : "#4a2a1c", at(x), at(y), bit + 1, bit));
+    cg.globalCompositeOperation = "destination-out";
+    const edge = [0, .04, .3, .55][bites], marks = bites === 1 ? [[.38, .2], [.64, .2]] : [[.16, .2], [.5, .22], [.84, .2]]; // Bitten from the left, with a neat scalloped edge
+    if (bites) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((bites > 1 && i < edge * n) || marks.some(([y, size]) => Math.hypot(i - edge * n, j - y * n) < size * n)) p("#000", i, j);
+    return c;
+  };
+  const COOKIE = [0, 1, 2, 3].map((bites) => cookie(0, 9, bites));
+  const [cafe, eg] = make(110 * FINE, (G - 42) * FINE);
+  g = eg; g.scale(FINE, FINE); g.translate(-NEST, -42);
+  {
+    const X = NEST, T = 1 / FINE;
+    // Timber on the left, pale tiles behind the counter
+    r("#d3a56f", X, 46, 58, 70); for (let x = X + 3; x < X + 58; x += 4) { r("#bd8d57", x, 46, T * 2, 70); r("#e2b983", x + T * 2, 46, T, 70); }
+    r("#eef1ef", X + 58, 42, 52, 74); for (let y = 66; y < 116; y += 3) r("#dbe1e0", X + 58, y, 52, T); for (let y = 7; y < 24; y++) for (let x = 0; x < 9; x++) r("#dbe1e0", Math.min(X + 109, X + 58 + x * 6 + (y % 2) * 3), 45 + y * 3, T, 3);
+    r("#c67d3e", X + 46, 42, 64, 3); r("#8f5527", X + 46, 45, 64, 1); r("#5b4740", X, 46, 58, 2); r("#46352f", X, 48, 58, T * 2); r("#a9713f", X + 57, 48, 1, 68);
+    // The logo: thick letters in an arch over a handwritten Cafe. Each letter has its middle, its tilt and its strokes.
+    const [name, ng] = make(124, 58), k = 108 / 498;
+    ng.setTransform(k, 0, 0, k, 8 - 56 * k, 1 - 209 * k); ng.strokeStyle = "#344b9e"; ng.lineWidth = 17.5;
+    for (const [x, y, tilt, d] of [
+      [93, 287, -21, "M-14-44V44M-14-35H3Q14-35 14-19Q14-3 2-3H-14M2-3Q15-3 15 16Q15 35 3 35H-14"], [158, 266, -14, "M-10-44V44M-10 35H21"], [212, 257, -7, "M-17-44V17Q-17 35 0 35Q17 35 17 17V-44"], [276, 254, -2, "M-11-44V44M-11-35H21M-11 0H17M-11 35H21"],
+      [354, 257, 4, "M17-13V-18Q17-35 0-35Q-17-35-17-18V18Q-17 35 0 35Q17 35 17 18V13"], [415, 267, 10, "M-18-44V44M18-44V44M-18 0H18"], [468, 278, 15, "M0-44V44"], [520, 290, 21, "M-14-44V44M-14-35H2Q15-35 15-16Q15 3 2 3H-14"],
+    ]) { ng.save(); ng.translate(x, y); ng.rotate(tilt * Math.PI / 180); ng.stroke(new Path2D(d)); ng.restore(); }
+    ng.lineWidth = 12.5; ng.lineCap = ng.lineJoin = "round";
+    ng.stroke(new Path2D("M250 372C248 354 232 358 226 376C218 400 230 418 246 412C254 409 260 403 265 397M290 387C280 380 268 388 268 400C268 414 282 414 289 402M291 384C288 396 286 412 296 412C302 411 306 405 310 398C326 386 336 368 328 361C318 356 313 384 313 410C313 428 311 436 316 434C326 430 326 413 317 409C326 409 333 404 340 400C356 398 362 386 352 384C342 383 338 396 342 406C348 416 366 412 378 397"));
+    const ink = ng.getImageData(0, 0, 124, 58);
+    for (let i = 3; i < ink.data.length; i += 4) ink.data[i] = (ink.data[i] - 70) * 1.9; // Firmer edges
+    ng.putImageData(ink, 0, 0); eg.drawImage(name, X + 63, 49, 124 / FINE, 58 / FINE);
+    for (const x of [70, 91]) r("#344b9e", X + x, 62 + T, 6 + T, T);
+    // Menus
+    for (let i = 0; i < 3; i++) {
+      const x = X + 63 + i * 14.5; r("#2a3237", x, 68, 13, 10 + T); r("#3a454b", x, 68, 13, T); r("#8fa4ff", x + 3, 69 + T, 7, T * 2);
+      for (let k = 0; k < 4; k++) { r("#cfd8da", x + 1 + T, 71 + T * 2 + k * 5 / FINE, 4 + (i * 5 + k * 3) % 4, T); r("#ffd98f", x + 10, 71 + T * 2 + k * 5 / FINE, 5 / FINE, T); }
+    }
+    // The coffee machine and some cups
+    r("#8a949a", X + 90, 90, 15, 11); r("#c5ced2", X + 90, 89, 15, 2); r("#5d676d", X + 91, 94, 13, 6); r("#2a3237", X + 93, 93, 3, 2); r("#2a3237", X + 99, 93, 3, 2); r("#ffffff", X + 93, 97, 3, 3); r("#ffffff", X + 99, 97, 3, 3); r("#ff6b5a", X + 103, 91.5, T * 2, T * 2);
+    for (const [x, y] of [[91, 86], [94, 86], [97, 86], [92.5, 83.3], [95.5, 83.3]]) { r("#ffffff", X + x, y, 2.4, 2.7); r("#344b9e", X + x, y + 1, 2.4, 1); }
+    // The counter, with cookies in its glass front
+    r("#344b9e", X + 62, 102, 46, 14); r("#2a3c82", X + 62, 113, 46, 3); r("#b27d49", X + 61, 101, 48, 2); r("#d6a269", X + 61, 101, 48, T * 2);
+    r("#fff3d6", X + 77, 104, 29, 10); r("#dfe9ec", X + 77, 108.6, 29, T); r("#ffffff", X + 77, 104, 29, T * 2);
+    for (let i = 0; i < 12; i++) eg.drawImage(cookie((i + (i > 5)) % 3, 5), X + 78 + (i % 6) * 4.67, i > 5 ? 109.7 : 105, 11 / FINE, 11 / FINE);
+    g.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 10; i++) g.fillRect(X + 85 - i * .5, 104 + i, 2, 1);
+    r("#4a62b8", X + 65, 105, 9, 7); r("#344b9e", X + 65 + T, 105 + T, 9 - T * 2, 7 - T * 2);
+    // The TV's frame and its goal light
+    r("#1b1f22", X + 4, 52, 40, 25); r("#59656b", X + 4, 52, 40, T); r("#1b1f22", X + 23, 49, 2, 3);
+    r("#5f5a52", X, 48, 1, 68); r("#5f5a52", X + 109, 46, 1, 70);
+  }
+  // The rink or the pitch, seen from above, with a strip of the crowd over it. One pixel here is one of the finer ones.
+  const [field, fg] = make(114, 69), TOPS = 15; // TOPS is how tall the strip is
+  {
+    const p = (c, x, y, w = 1, h = 1) => { fg.fillStyle = c; fg.fillRect(x, y + TOPS, w, h); };
+    const ring = (c, cx, cy, R, when = () => true) => { for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.abs(Math.hypot(x, y) - R) < .5 && when(cx + x)) p(c, cx + x, cy + y); };
+    p("#16243f", 0, -TOPS, 114, 69);
+    if (HOCKEY) {
+      const inside = (x, y, r = 13) => { const dx = Math.max(r - x, x - (113 - r), 0), dy = Math.max(r - y, y - (52 - r), 0); return Math.hypot(dx, dy) <= r; };
+      for (let y = 0; y < 53; y++) for (let x = 0; x < 114; x++) if (inside(x, y)) p([[-1, 0], [1, 0], [0, -1], [0, 1]].every(([a, b]) => inside(x + a, y + b)) ? "#f6fafc" : "#9fb2bf", x, y);
+      p("#eea9a4", 11, 3, 1, 47); p("#eea9a4", 102, 3, 1, 47); p("#8fb4e3", 38, 1, 2, 51); p("#8fb4e3", 74, 1, 2, 51); p("#e88a84", 56, 1, 2, 51);
+      ring("#a9c5ea", 57, 26, 8); for (const x of [24, 89]) for (const y of [13, 39]) { ring("#f3c5c1", x, y, 6); p("#e88a84", x, y); }
+      for (const [x, net] of [[12, 7], [98, 103]]) { p("#bfe0f3", x, 22, 4, 9); p("#d8453b", net, 22, 4, 9); p("#ffffff", net + (net < 50 ? 1 : 0), 23, 3, 7); }
+    } else {
+      for (let i = 0; i < 8; i++) p(i % 2 ? "#4c9553" : "#549f5b", 1 + i * 14, 0, 14, 53);
+      const line = "#bfe0bd";
+      p(line, 5, 2, 104, 1); p(line, 5, 50, 104, 1); p(line, 5, 2, 1, 49); p(line, 108, 2, 1, 49); p(line, 57, 2, 1, 49); ring(line, 57, 26, 9);
+      for (const x of [5, 91]) { p(line, x, 12, 18, 1); p(line, x, 40, 18, 1); p(line, x === 5 ? 22 : 91, 12, 1, 29); }
+      for (const x of [2, 109]) p("#ffffff", x, 21, 3, 11);
+    }
+  }
+  const people = (ink, rows) => { const [c, pg] = make(rows[0].length, rows.length); rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ink[ch]) { pg.fillStyle = ink[ch]; pg.fillRect(x, y, 1, 1); } })); return c; };
+  const SERVER = [
+    "..........HHHH..........", ".........HhHHHH.........", "......HHHHHHHHHHHH......", ".....HHhhHHHHHHHHHH.....", "....HHhhHHHHHHHHHHHH....", "....HHHHHHHHHHHHHHHH....", "....HHHSSSSSSSSSSHHH....",
+    "....HHSSSSSSSSSSSSHH....", "....HSSSSSSSSSSSSSSH....", "...SSSSSSSSSSSSSSSSSS...", "...SSSSEESSSSSSEESSSS...", "....SSSEESSSSSSEESSS....", "....SPPSSSSSSSSSSPPS....", "....SSSSSSWWWWSSSSSS....",
+    ".....SSSSSSSSSSSSSS.....", "......sSSSSSSSSSSs......", "........TTssssTT........", ".....TTTAATTTTAATTT.....", "....TTTTAAAAAAAATTTT....", "....TTTTAAAAAAAATTTT....", "....TTTTAAAAAAAATTTT....",
+  ];
+  const FACE = { H: "#2b1d1a", h: "#4a3230", S: "#c08a62", s: "#99663f", P: "#d98873", E: "#1d1824", W: "#ffffff", T: "#a9c0ee", A: "#344b9e" };
+  const server = people(FACE, SERVER), serverBlink = people({ ...FACE, E: "#99663f" }, SERVER);
+  // Two fans with their backs to us, in 22 and 33 for the hockey, or 13 and 24 for the soccer
+  const KIT = HOCKEY ? { J: "#1d4289", j: "#17356d", C: "#2fa566", N: "#ffffff" } : { J: "#f4f6f8", j: "#d5dce3", C: "#8fc1e6", N: "#12284b" };
+  const fans = [["#6b4a32", "#8a6342", "#f3c3a4", HOCKEY ? "22" : "13"], ["#1f1a1c", "#3a3236", "#d9a27c", HOCKEY ? "33" : "24"]].map(([H, h, S, number]) => {
+    const c = people({ ...KIT, H, h, S }, [
+      ".....HHHHHH.....", "...HHhhHHHHHH...", "..HHhhHHHHHHHH..", "..HhHHHHHHHHHH..", "..HHHHHHHHHHHH..", "..HHHHHHHHHHHH..", ".SHHHHHHHHHHHHS.", ".SHHHHHHHHHHHHS.", "..HHHHHHHHHHHH..", "...HHHHHHHHHH...", ".....SSSSSS.....",
+      "...JJJJJJJJJJ...", "..JJJJJJJJJJJJ..", "..JJJJJJJJJJJJ..", "..JJJJJJJJJJJJ..", "..JJJJJJJJJJJJ..", "..JJJJJJJJJJJJ..", "..JJJJJJJJJJJJ..", "..JJJJJJJJJJJJ..", "..CCCCCCCCCCCC..", "..JJJJJJJJJJJJ..",
+    ]);
+    g = c.getContext("2d"); write(number, 5, 13, KIT.N); return { c, S };
+  });
   g = wg;
 
   // The street after dark, and only its lights, for the reflections. Made again whenever another sign has loaded.
   const [after, ag] = make(W, G), [glow, lg] = make(W, G);
-  const WARM = new Set(["#fffffe", "#ffdf9a", "#f0b965", "#ffdc95", "#fff1c9", "#edbb6d", "#dba765", "#d6a562", "#ffd98f", "#fff1c4", "#ffe9b8", "#d59c56", "#ffe6a8", "#ffe2a3", "#fff3d0", "#f9d795", "#ffecc4", "#ffe2a0", "#f3dfae", "#e3d3a4", "#b9a5f5", "#d8ccff", "#8f78dc", "#fffbe6", "#c99b5c", "#e9bd78"].map((c) => parseInt(c.slice(1), 16)));
+  const WARM = new Set(["#fffffe", "#c67d3e", "#9c5f2d","#ffdf9a", "#f0b965", "#ffdc95", "#fff1c9", "#edbb6d", "#dba765", "#d6a562", "#ffd98f", "#fff1c4", "#ffe9b8", "#d59c56", "#ffe6a8", "#ffe2a3", "#fff3d0", "#f9d795", "#ffecc4", "#ffe2a0", "#f3dfae", "#e3d3a4", "#b9a5f5", "#d8ccff", "#8f78dc", "#fffbe6", "#c99b5c", "#e9bd78"].map((c) => parseInt(c.slice(1), 16)));
   function darken() {
     const px = wg.getImageData(0, 0, W, G), lit = lg.createImageData(W, G), d = px.data;
     for (let i = 0; i < d.length; i += 4) {
@@ -466,6 +572,18 @@
       v.fillStyle = "#7f9ca2"; for (let i = 0; i < 26; i++) v.fillRect(sea + ((i * 53 + (still ? 0 : t / 260)) % 190), Math.round(G - 4 + i * 1.5), 6 + (i % 4) * 3, 1);
       v.fillStyle = "#4d3d30"; for (let i = 0; i < 4; i++) v.fillRect(sea + 6 + i * 15, G + 4, 3, 16);
       v.fillStyle = "#8a7058"; v.fillRect(sea - 6, G, 62, 5); v.fillStyle = "#6d563f"; v.fillRect(sea - 6, G + 5, 62, 2); for (let i = 0; i < 12; i++) v.fillRect(sea - 2 + i * 5, G, 1, 5);
+      dot("#2a3237", BEACON - cam, G - 6, 2, 6); dot("#2a3237", BEACON - 1 - cam, G - 1, 4, 1); // The foot of the lamp, which the water just covered
+    }
+  }
+  function drawDockLight(cam, w, t) { // Where the light lands: the last few planks, and the water he jumps into
+    if (BEACON - 30 - cam > w) return;
+    const x = BEACON + 10 - cam;
+    for (let i = 37; i < 43; i++) dot(`rgba(255,222,144,${.2 + .1 * night - i * .0043})`, Math.round(x - 2 - i * .3), G - 43 + i, Math.round(5 + i * .6), 1);
+    if (!night) return;
+    for (let i = 0; i < 24; i++) dot(`rgba(255,214,130,${.5 * night * (1 - i / 24)})`, x + 1 - i, G, 1, i < 3 ? 7 : 5);
+    for (let i = 0; i < 13; i++) { // Broken up by the waves
+      const wave = still ? 0 : Math.round(Math.sin(t / 380 + i * 1.7) * 2), long = 16 - i;
+      dot(`rgba(255,220,140,${.55 * night * (1 - i / 13)})`, x + 3 + wave + (i % 3), G + i * 2, long, 1);
     }
   }
 
@@ -490,9 +608,14 @@
     const img = el.querySelector("img[data-snap]");
     if (img) {
       const [x, y, n = 44] = img.dataset.snap.split(",").map(Number);
-      const [c, cg] = make(n, n);
-      cg.fillStyle = "#97abb3"; cg.fillRect(0, 0, n, n); cg.drawImage(world, -x, -y);
-      img.src = c.toDataURL();
+      const clock = x < CLOCK[0] - 7 && x + n > CLOCK[0] + 7, size = clock ? FINE : 1, [c, cg] = make(n * size, n * size);
+      cg.scale(size, size); cg.imageSmoothingEnabled = false;
+      const snap = () => {
+        cg.fillStyle = "#97abb3"; cg.fillRect(0, 0, n, n); cg.drawImage(world, -x, -y);
+        if (clock) drawHands(cg, CLOCK[0] - x, CLOCK[1] - y);
+        img.src = c.toDataURL();
+      };
+      snap(); if (clock) setInterval(snap, 30000);
     }
     return stop;
   });
@@ -511,7 +634,6 @@
   const view = document.getElementById("view"), box = view.parentElement;
   const page = view.getContext("2d"), [sheet, sg] = make(1, 1); // The sheet is for things that fade in and out together
   let v = page; // Whichever of the two is being drawn on
-  const FINE = 3; // Canvas pixels to each street pixel, so the poster can have more detail
   let scale = 3, across = 0;
   function fit() {
     box.style.height = "";
@@ -519,12 +641,13 @@
     across = Math.min(W, Math.ceil(box.clientWidth / scale)); view.width = across * FINE; view.height = H * FINE;
     sheet.width = view.width; sheet.height = view.height;
     for (const c of [page, sg]) { c.scale(FINE, FINE); c.imageSmoothingEnabled = false; }
+    view.style.imageRendering = scale * devicePixelRatio < FINE ? "auto" : ""; // Too few dots on the screen for the finer pixels: blend them instead of dropping some. The street stays crisp
     view.style.width = across * scale + "px"; view.style.height = box.style.height = H * scale + "px";
   }
   addEventListener("resize", fit);
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
-  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0, hop: 0, rise: 0 };
+  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0, hop: 0, rise: 0, cafe: false, nest: 0, ajar: 0, order: 0, cookie: -1, reach: 0, goal: 0 };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The camera follows the sprite, then slides over to fit the whole section in once it stops.
@@ -534,8 +657,8 @@
   let cam = 0, look = 0, slide = 0;
   function aim(dt) {
     const w = across, follow = clamp(me.x - w / 2, 0, W - w), trip = Math.abs(me.to - me.x) > 1 ? Math.sign(me.to - me.x) : 0;
-    const end = atHome(me.to) ? BED : me.to, [from, to] = closestTo(end).view, spare = Math.min(6, (w - to + from) / 2);
-    let rest = end - w / 2; // Where the camera will settle
+    const end = atHome(me.to) ? BED : me.to, [from, to] = end > PIER - 32 ? [PIER - 32, EDGE + 18] : closestTo(end).view, spare = Math.min(6, (w - to + from) / 2);
+    let rest = end - w / 2; // Where the camera will settle. Out on the pier, that is where he can see the end of it
     if (spare >= 0) rest = clamp(rest, to + spare - w, from - spare);
     rest = clamp(clamp(rest, end + 16 - w, end - 16), 0, W - w); // But never lose the sprite
     const pull = still ? 1 : Math.min(1, .1 * dt);
@@ -557,7 +680,7 @@
     v.save();
     v.translate(Math.round(me.x - cam), Math.round(G - 24 + me.y));
     if (me.dir < 0 && me.sit < 1 && !posed) v.scale(-1, 1);
-    if (me.dive || (me.hop && !me.sit && !posed)) v.drawImage(KICK, -12, 0);
+    if (me.dive || (me.hop && !me.sit && !posed)) { v.drawImage(KICK, -12, 0); if (!me.dive && me.cookie >= 0 && me.cookie < BITE * 4) v.drawImage(COOKIE[Math.floor(me.cookie / BITE)], 5, 15.7, 19 / FINE, 19 / FINE); }
     else if (me.sit >= 1) { // In bed, with the laptop on his knees
       const type = still ? 0 : Math.floor(t / 170) % 2;
       v.drawImage(Math.floor(t / 150) % 26 === 0 ? BLINK : REST, 0, 0, 24, 26, -12, 0, 24, 26);
@@ -569,12 +692,98 @@
       v.drawImage(REST, 0, 0, 24, 20, -12, 0, 24, 20);
       v.drawImage(TEAM.me.pose, -16, 15);
     } else {
-      const walking = me.step > 0, foot = Math.floor(me.step / 5) % 2, img = Math.floor(t / 150) % 26 === 0 ? BLINK : REST;
+      const walking = me.step > 0, foot = Math.floor(me.step / 5) % 2, holds = me.cookie >= 0 || me.reach > 0, blink = Math.floor(t / 150) % 26 === 0, img = holds ? EMPTY[+blink] : blink ? BLINK : REST;
       v.drawImage(img, 0, 0, 24, 26, -12, walking && foot ? -1 : 0, 24, 26);
       v.drawImage(img, 0, 26, 11, 3, -12, 26 - (walking && foot ? 2 : 0), 11, 3);
       v.drawImage(img, 11, 26, 13, 3, -1, 26 - (walking && !foot ? 2 : 0), 13, 3);
+      if (holds) drawCookie(walking && foot ? -1 : 0);
     }
     v.restore();
+  }
+
+  /* ---------- Blue Chip Cafe ---------- */
+
+  const BAR = 1049, BITE = 150; // Where he stands at the counter, and how long between bites. There are four
+  const swing = (n, a = 0, b = 1) => { const k = clamp((n - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }; // Starts and stops gently
+  const EMPTY = [REST, BLINK].map((img) => { const [c, cg] = make(img.width, img.height); cg.drawImage(img, 0, 0); cg.clearRect(17, 21, 3, 3); return c; }); // Without the hand that holds the cookie
+  function limb(x, y, hx, hy, color, shadow) { // An arm, from the shoulder to the hand
+    const n = Math.ceil(Math.hypot(hx - x, hy - y) * 2), third = (n) => Math.round(n * FINE) / FINE;
+    for (const [c, down] of [[shadow, 2 / 3], [color, 0]]) for (let i = 0; i <= n; i++) dot(c, third(x + (hx - x) * i / n - 1.5), third(y + (hy - y) * i / n - 1.5 + down), 3, 3);
+  }
+  function drawCookie(up) { // His arm and the cookie, wherever he goes, until it is gone. Everything is placed by its spot on his sprite.
+    const third = (n) => Math.round(n * FINE) / FINE, bite = Math.floor(me.cookie / BITE), since = me.cookie - bite * BITE, eating = bite > 0, last = bite === 4;
+    const mix = (a, b, k) => a.map((n, i) => n + (b[i] - n) * k), side = [18.5, 22.5], hold = [19.5, 21.5];
+    let hand = me.cookie < 0 ? side : last ? mix(hold, side, swing(since, 16, 42)) : hold;
+    if (eating) hand = mix(hand, [15.4 - bite * 1.2, 21.2], swing(since, 0, 16) - swing(since, 24, 44)); // Up to his mouth and back
+    hand = mix(hand, [22, 11.8], swing(me.reach)); // Up to the counter
+    v.save(); v.translate(-12, up);
+    if (eating && since < 100) { // Opens wide, then chews
+      dot("#f8c9a0", 9, 17, 4, 2);
+      if (since < 18) dot("#a8484a", 10, 17, 2, 2); else dot("#a8484a", 10, Math.floor(since / 9) % 2 ? 18 : 17 + 1 / 3, 2, 2 / 3);
+    }
+    limb(15.8, 22.2, hand[0], hand[1], "#4d549c", "#363b78");
+    const [x, y] = hand.map(third), left = eating && since < 16 ? bite - 1 : Math.max(0, bite); // How many bites are out of it
+    if (me.cookie >= 0 && left < 4) v.drawImage(COOKIE[left], third(x + .7 - 19 / 6), third(y - 3.2 - 19 / 6), 19 / FINE, 19 / FINE);
+    dot("#dd9f77", x - 1.5, y + 1, 3, 2 / 3); dot("#f8c9a0", x - 1.5, y - 1, 3, 2); dot("#f8c9a0", x - 1, y - 2, 1, 1);
+    if (eating && since >= 16 && since < 40) for (let i = 0; i < 3; i++) dot("#7a4a38", third(11 + i * 1.4 - (since - 16) * .03 * (1 - i)), third(19 + i * .4 + (since - 16) ** 2 * .016), 2 / FINE, 2 / FINE); // Crumbs
+    v.restore();
+  }  // Three a side and two goalkeepers. Everyone keeps to their own patch, which moves up and down with the play.
+  const OURS = [[46, 13], [40, 40], [62, 26]], THEIRS = [[78, 12], [71, 43], [84, 37]];
+  function drawGame(t, goal) { // What is on the TV
+    v.save(); v.translate(NEST + 5 - cam, 53); v.scale(1 / FINE, 1 / FINE);
+    if (goal) {
+      const [team, trim] = HOCKEY ? ["#1d4289", "#2fa566"] : ["#12284b", "#8fc1e6"];
+      dot(team, 0, 0, 114, 69); dot(trim, 0, 55, 114, 6); dot("#ffffff", 0, 53, 114, 2);
+      v.scale(6, 6); say("GOAL", 2, 2.5, "#ffffff"); v.restore(); return;
+    }
+    v.drawImage(field, 0, 0);
+    const big = (text, x) => { v.save(); v.translate(x, 1); v.scale(2, 2); say(text, 0, 0, "#ffffff"); v.restore(); };
+    const team = (text, x) => { for (const ch of text) { const n = TALL[ch].length / 7; [...TALL[ch]].forEach((b, i) => b === "1" && dot("#ffffff", x + i % n, 3 + Math.floor(i / n), 1, 1)); x += n + 1; } };
+    team("VAN", HOCKEY ? 20 : 5); dot(HOCKEY ? "#3f74d6" : "#8fc1e6", 0, 12, 114, 2);
+    if (HOCKEY) { big(me.goal || still ? "7" : "6", 42); dot("#ffffff", 54, 5, 6, 2); big("0", 66); team("MIN", 79); dot("#2f9c62", 57, 12, 57, 2); }
+    const beat = still ? 1 : t / 1000, cue = still || me.goal ? 0 : me.order, k = (a, b) => { const n = clamp((cue - a) / (b - a), 0, 1); return n * n * (3 - 2 * n); };
+    const push = Math.sin(beat * .7) * (1 - k(110, 190)) + k(110, 190); // They all go forward for the goal
+    const place = ([x, y], i, far) => [x + push * far + 3 * Math.sin(beat * 1.1 + i * 2.4), y + 2.5 * Math.sin(beat * 1.4 + i * 1.7)];
+    const ours = OURS.map((at, i) => place(at, i, 13)), theirs = THEIRS.map((at, i) => place(at, i + 3, 5));
+    const pass = beat / 1.5, n = Math.floor(pass), go = Math.min(1, (pass - n) * 3), from = ours[(n + 2) % 3], to = ours[n % 3], foot = (at) => [at[0] + 5, at[1] + 3];
+    let ball = foot(from).map((a, i) => a + (foot(to)[i] - a) * go);
+    ball = ball.map((a, i) => a + (foot(ours[2])[i] - a) * k(150, 185)); // To the one in the middle, who shoots
+    ball = ball.map((a, i) => a + ([HOCKEY ? 105 : 110, 24][i] - a) * clamp((cue - 236) / 20, 0, 1));
+    const player = ([x, y], shirt, head, legs) => {
+      x = Math.round(x); y = Math.round(y) + TOPS;
+      dot("rgba(20,40,60,.2)", x - 2, y + 4, 6, 1); dot(legs, x - 1, y + 2, 1, 2); dot(legs, x + 1, y + 2, 1, 2);
+      dot(shirt, x - 2, y - 2, 5, 4); dot(head, x - 1, y - 5, 3, 3);
+      if (HOCKEY) dot("#7a5c3c", x + 3, y + 3, 3, 1);
+    };
+    const all = [...ours, ...theirs].map((at, i) => [at, i < 3 ? (HOCKEY ? "#2456b5" : "#ffffff") : HOCKEY ? "#1f7a4d" : "#1c2b4a", HOCKEY ? (i < 3 ? "#122c5e" : "#b3202c") : "#5a3b28", HOCKEY ? "#2a3237" : i < 3 ? "#12284b" : "#e8edf2"]);
+    all.push([[HOCKEY ? 14 : 9, 26 + Math.sin(beat)], ...(HOCKEY ? ["#2456b5", "#122c5e", "#2a3237"] : ["#ffb53d", "#5a3b28", "#12284b"])], [[HOCKEY ? 100 : 105, 26 + 2 * Math.sin(beat * 1.3) * (1 - k(200, 236)) + 5 * k(236, 250)], ...(HOCKEY ? ["#1f7a4d", "#b3202c", "#2a3237"] : ["#ff7ab0", "#5a3b28", "#1c2b4a"])]);
+    all.sort((a, b) => a[0][1] - b[0][1]).forEach((one) => player(...one));
+    const [bx, by] = ball.map(Math.round);
+    if (HOCKEY) dot("#14171a", bx, by + TOPS, 3, 2); else { dot("rgba(20,40,30,.35)", bx, by + TOPS + 2, 3, 1); dot("#ffffff", bx, by + TOPS - 1, 3, 3); }
+    v.restore();
+  }  function drawCafe(cam, t) {
+    const X = NEST - cam, goal = me.goal > 0 && me.goal < 210, cheer = goal ? Math.min(1, me.goal / 8) : 0;
+    v.drawImage(cafe, X, 42, 110, G - 42);
+    dot("#c9c4b8", X, G, 110, 6); dot("#dedad0", X, G, 110, 1); for (let x = 12; x < 110; x += 14) dot("#b8b2a5", X + x, G + 1, 1, 5);
+    drawGame(t, goal);
+    if (goal) { v.globalAlpha = .28 * cheer; for (const n of [3, 5]) dot("#ff5a4a", X + 24 - n, 50 - n / 2, n * 2, n); v.globalAlpha = 1; }
+    dot(goal ? "#ff4b3e" : "#7c2f2a", X + 22.7, 49, 8 / 3, 2);
+    // The server reaches into the case and hands him one
+    v.drawImage(Math.floor(t / 140 + 9) % 31 === 0 ? serverBlink : server, X + 63, 80);
+    const o = me.order;
+    if (me.treat && !still && o > 24 && o < 152) { // Up from behind the counter, over to him, and back
+      const over = swing(o, 58, 90) - swing(o, 106, 132), cx = 66.5 - 8.8 * over, cy = 107 - 8.4 * (swing(o, 24, 50) - swing(o, 128, 150)) + 2 * over * over, third = (n) => Math.round(n * FINE) / FINE;
+      v.save(); v.beginPath(); v.rect(0, 0, across, 101); v.rect(0, 0, X + 61, H); v.clip(); // The counter hides what is behind it
+      limb(X + 69, 99.5, X + cx + 4, cy + 1, FACE.T, "#86a0d6");
+      if (!me.served) v.drawImage(COOKIE[0], X + third(cx - 19 / 6), third(cy - 19 / 6), 19 / FINE, 19 / FINE);
+      const hx = X + third(cx + 2.4), hy = third(cy - .4); dot(FACE.s, hx, hy + 2, 3, 1); dot(FACE.S, hx, hy, 3, 7 / 3);
+      v.restore();
+    }    fans.forEach(({ c, S }, i) => { // They jump up when we score
+      const x = X + 2 + i * 17, up = cheer * (2 + Math.round(Math.abs(Math.sin(t / 130 + i * .9)) * 3));
+      if (cheer) for (const side of [0, 14]) { dot(KIT.J, x + side, 96 - up, 2, 11); dot(S, x + side, 94 - up, 2, 2); }
+      v.drawImage(c, x, 90 - up);
+    });
+    dot("#8a5a34", X + 1, 109, 36, 3); dot("#a9713f", X + 1, 109, 36, 1); for (const x of [3, 32]) dot("#5d4028", X + x, 112, 3, 4);
   }
 
   function moveTeam(dt) {
@@ -793,6 +1002,22 @@
       if (Math.abs(me.x - SPOT) > 1) me.to = SPOT;
       else me.here += dt;
     } else me.here = 0;
+    const lunch = me.to > 1016 && me.to < 1100; // Headed into the Nest, not just past it
+    me.cafe = me.x > 1015 && me.x < 1101 && (me.cafe || lunch);
+    me.nest = ease(me.nest, me.cafe, .06); me.ajar = ease(me.ajar, me.cafe || (lunch && Math.abs(me.x - 1058) < 80), .1);
+    if (me.cafe && lunch && !me.step && !push) { // At Blue Chip: step up to the counter for a cookie
+      if (Math.abs(me.x - BAR) > 1) me.to = BAR;
+      else {
+        me.dir = 1;
+        if (!me.order) { me.served = me.cookie >= 0; me.treat = !me.served; } // One at a time
+        me.order += dt;
+        if (!me.served && (still || me.order > 104)) { me.served = true; me.cookie = 0; }
+      }
+    } else me.order = 0;
+    if (!still && (me.goal || me.order > 260)) me.goal += dt; // How long ago the goal was. The hockey ends 7-0, so there is only the one
+    if (!HOCKEY && !me.order) me.goal = 0;
+    me.reach = ease(me.reach, me.order > 66 && !me.served, .04);
+    if (me.cookie >= 0 && !still && (me.cookie += dt) > BITE * 4 + 44) me.cookie = -1; // Eaten
     moveTeam(dt); moveBot(dt); moveArm(dt);
     if (me.step || me.hop) hint.className = "done";
     if (me.hop) { me.hop = Math.max(0, me.hop + me.rise * dt); me.rise -= .16 * dt; }
@@ -804,11 +1029,11 @@
   }
 
   // Things inside the Life Building only show when he is in there, and fade with its walls
-  function inHall(draw) {
-    if (!me.hall) return;
-    if (me.hall === 1) return draw();
+  function inHall(draw, there = me.hall) {
+    if (!there) return;
+    if (there === 1) return draw();
     v = sg; v.clearRect(0, 0, across, H); draw(); v = page;
-    v.globalAlpha = me.hall; v.drawImage(sheet, 0, 0, across, H); v.globalAlpha = 1;
+    v.globalAlpha = there; v.drawImage(sheet, 0, 0, across, H); v.globalAlpha = 1;
   }
 
   const DRIFT = { spring: ["#f7b6cf", "#fbd9e5"], autumn: ["#d9822b", "#c2542d", "#e3b23c"] }[season];
@@ -823,6 +1048,7 @@
     if (night) { veil("sky", 0, 0, w, G); drawStars(cam, w, t); }
     if (night < 1) v.drawImage(world, -cam, 0);
     if (night) { v.globalAlpha = night; v.drawImage(after, -cam, 0); v.globalAlpha = 1; }
+    if (CLOCK[0] + 7 > cam && CLOCK[0] - 7 < cam + w) drawHands(v, CLOCK[0] - cam, CLOCK[1]);
     drawGround(cam, w, t);
     drawSea(cam, w, t);
     if (night) {
@@ -831,6 +1057,7 @@
       for (let i = 0; i < H - G - 8; i++) { const wave = still ? 0 : Math.round(Math.sin(t / 420 + i * .8) * (i / 14)); v.drawImage(glow, Math.max(0, cam + wave), G - 3 - i * 3, w, 1, 0, G + 8 + i, w, 1); }
       v.globalAlpha = 1;
     }
+    drawDockLight(cam, w, t);
     if (me.door && me.room < 1) { // The open door, hinged on the left
       const x = HOME + 5 - cam, leaf = Math.max(4, Math.round(24 * (1 - me.door)));
       v.fillStyle = "#d9c3a0"; v.fillRect(x, 78, 24, 38); v.fillStyle = "#ffe6b0"; v.fillRect(x, 78, 24, 3); v.fillStyle = "#b58a5e"; v.fillRect(x, 110, 24, 6);
@@ -845,6 +1072,13 @@
       dot("#fff6df", x - cam, 77, n, 39); dot("#8f8875", x - cam, 113, n, 3);
       for (const at of [x, x + n - leaf]) { dot("#d9c391", at - cam, 77, leaf, 39); dot("#1a1f22", (at === x ? x + leaf - 1 : at) - cam, 77, 1, 39); }
     }
+    if (me.ajar && me.nest < 1) for (const [x, n] of NESTDOORS) { // Only the door he is using
+      if (Math.abs(me.x - x - n / 2) > 40) continue;
+      const leaf = Math.round((n / 2 - 1) * (1 - me.ajar * .8));
+      dot("#fff6df", x - cam, 89, n, 27);
+      for (const at of [x, x + n - leaf]) { dot("#d9c391", at - cam, 89, leaf, 27); dot("#3a4247", (at === x ? x + leaf - 1 : at) - cam, 89, 1, 27); }
+    }
+    inHall(() => drawCafe(cam, t), me.nest);
     inHall(() => { v.drawImage(hall, HALL - cam, 35); drawScreen(cam, t); drawHedwig(cam); });
     BULBS.forEach(([x, y], i) => {
       if (x < cam - 4 || x > cam + w + 4) return;
@@ -869,7 +1103,7 @@
     if (!me.dive) inHall(() => drawSpots(cam));
 
     const snow = air.to > air.van, fall = snow && !cold ? 0 : only(snow ? air.to : air.van); // It clears up before it turns from rain to snow
-    const indoors = (x, y) => (me.room > .5 && x > HOME && x < HOME + ROOM && y > 58 && y < G) || (me.hall > .5 && x > HALL && x < END && y > 32);
+    const indoors = (x, y) => (me.room > .5 && x > HOME && x < HOME + ROOM && y > 58 && y < G) || (me.nest > .5 && x > NEST && x < NEST + 110 && y > 44 && y < G + 6) || (me.hall > .5 && x > HALL && x < END && y > 32);
     for (const d of drops) {
       const size = d[3] * 97 % 1 > .7 ? 2 : 1;
       if (!still) {
