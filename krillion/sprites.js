@@ -20,10 +20,10 @@ window.MAXILLION_SPRITES = (() => {
 
   /* ---------- Maxwell ---------- */
 
-  // Drawn from his Pike Place photo: round glasses, navy jacket, camera, thumbs up.
+  // Drawn from his Pike Place photo: round glasses (black frames), navy jacket, camera, thumbs up.
   const INK = {
     R: "#f0405f", r: "#b3213f", q: "#ff8ea2", W: "#ffffff", w: "#c9d6ea", K: "#1d1824", k: "#25243f",
-    S: "#f8c9a0", s: "#dd9f77", P: "#ff9d94", E: "#1d1824", M: "#a8484a", G: "#bd8140", L: "#ffe0c2",
+    S: "#f8c9a0", s: "#dd9f77", P: "#ff9d94", E: "#5a3a28", M: "#a8484a", G: "#1d1824", L: "#ffe0c2",
     B: "#4d549c", b: "#363b78", T: "#c9b594", c: "#9fd8ee", N: "#6f9fe0",
   };
   const HEAD = [
@@ -71,8 +71,8 @@ window.MAXILLION_SPRITES = (() => {
     ".....WWWWW.WWWWW........",
   ];
   const BLINK = HEAD.map((row, i) => (i === 13 ? row.replaceAll("E", "L") : row));
-  const pixels = (rows) => sprite(24, rows.length, (g) => {
-    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (INK[ch]) rect(g, INK[ch], [x, y, 1, 1]); }));
+  const pixels = (rows, ink = INK) => sprite(rows[0].length, rows.length, (g) => {
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ink[ch]) rect(g, ink[ch], [x, y, 1, 1]); }));
   });
   // Resting, kicking, blinking.
   const diver = [pixels([...HEAD, ...REST]), pixels([...HEAD, ...KICK]), pixels([...BLINK, ...REST])];
@@ -173,6 +173,70 @@ window.MAXILLION_SPRITES = (() => {
     rect(g, "#1597bd", [38, 14, 24, 16]); rect(g, "#4de3ff", [38, 14, 17, 16]); rect(g, "#ffffff", [38, 20, 24, 3], [47, 14, 3, 16]);
   });
 
+  /* ---------- Surprises ---------- */
+
+  // A dark edge, so something stands out from what is behind it.
+  const outlined = (color, art) => {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = art.width + 2; c.height = art.height + 2;
+    for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(art, x, y);
+    g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = "source-over"; g.drawImage(art, 1, 1);
+    return c;
+  };
+  // The Odyssey: a black-hulled Greek ship. Its deck is at y = 50, and there is room to stand at x = 84.
+  const ship = sprite(142, 66, (g) => {
+    rect(g, "#5a3a24", [46, 2, 3, 48]); rect(g, "#7b5333", [46, 2, 1, 48]); rect(g, "#5a3a24", [16, 6, 62, 2]);
+    path(g, "#cdb78c", "M18 8h58q6 16-2 32H21q-7-16-3-32z"); path(g, "#efe2c0", "M18 8h48q5 16-2 32H21q-7-16-3-32z");
+    path(g, "#a8392f", "M17 14q-2 4-2 8h63q0-4-1-8zM16 29q0 4 2 7h59q1-3 2-7z"); // Sail stripes
+    line(g, "#3a271a", "M47 3L8 48M48 3l72 44", 1);
+    path(g, "#1b1620", "M4 32q-6 4 0 8 2 14 14 24h92q14-4 20-14l12-2-10-4q-2-8-8-10 2 8-2 12-52 6-104 2-10-4-9-12 3-6 5-4z");
+    path(g, "#2f2733", "M10 48q50 7 108 0l-1 4q-54 6-105 0z"); rect(g, "#c98a3b", [14, 57, 96, 1]);
+    oval(g, "#efe2c0", 118, 53, 4, 2.6); rect(g, "#1b1620", [118, 52, 2, 3]); // The painted eye on the bow
+  });
+
+  // Science World in Vancouver, as itself and dressed up as a soccer ball, as it was for the World Cup.
+  const dome = [false, true].map((ball) => {
+    const D = 60, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = D;
+    const img = g.createImageData(D, D), P = 1.618, SPOTS = [[0, 1, P], [0, 1, -P], [0, -1, P], [0, -1, -P], [1, P, 0], [1, -P, 0], [-1, P, 0], [-1, -P, 0], [P, 0, 1], [P, 0, -1], [-P, 0, 1], [-P, 0, -1]].map((p) => p.map((n) => n / 1.902));
+    for (let py = 0; py < D; py++) for (let x = 0; x < D; x++) {
+      const u = (x + 0.5) / (D / 2) - 1, v = (py + 0.5) / (D / 2) - 1, rr = u * u + v * v;
+      if (rr > 1) continue;
+      const z = Math.sqrt(1 - rr), a = Math.atan2(u, z) * 3.2, b = Math.asin(v) * 3.4, light = 0.62 + 0.42 * Math.max(0, z * 0.7 - u * 0.35 - v * 0.45);
+      const cell = (n) => n - Math.floor(n), edge = Math.min(cell(a + b / 2), cell(b), cell(a - b / 2)) < 0.13;
+      const facet = 0.9 + 0.1 * Math.sin(Math.floor(a + b / 2) * 5 + Math.floor(b) * 3 + Math.floor(a - b / 2) * 7);
+      let color = [196, 208, 222];
+      if (ball) {
+        const near = SPOTS.map(([a1, b1, c1], i) => [a1 * (u * 0.94 + z * 0.34) + b1 * v + c1 * (z * 0.94 - u * 0.34), i]).sort((m, n) => n[0] - m[0]);
+        const paint = [[208, 40, 54], [22, 128, 78], [34, 78, 178]][[0, 1, 2, 2, 1, 0, 2, 0, 2, 1, 0, 1][near[0][1]]]; // Red, green and blue for the three host countries
+        color = near[0][0] > 0.93 ? paint : near[0][0] - near[1][0] < 0.035 ? [120, 134, 170] : [250, 250, 252];
+      }
+      const k = light * (ball ? 0.97 + facet * 0.03 : facet) * (edge ? (ball ? 0.9 : 0.72) : 1);
+      img.data.set([...color.map((n) => Math.min(255, n * k)), 255], (py * D + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  });
+  // A stubby little spaceship, flat on top so there is room to ride it.
+  const pod = outlined("#0c2417", sprite(66, 28, (g) => {
+    path(g, "#c8562f", "M8 8L1 1h9l9 7zM14 20l-8 7h10l9-6z"); path(g, "#f08a35", "M6 13Q8 4 24 4h20q16 1 20 10-6 9-22 9H22Q8 23 6 13z"); path(g, "#ffb765", "M11 9q4-4 13-4h20q9 0 14 5-24-3-47-1z");
+    oval(g, "#7a3a24", 46, 13, 5.4, 5); oval(g, "#bff5ff", 46, 13, 4, 3.6); oval(g, "#7a3a24", 32, 14, 3.4, 3.2); oval(g, "#bff5ff", 32, 14, 2.2, 2); rect(g, "#fff3e0", [14, 17, 30, 2]); rect(g, "#56657d", [2, 10, 5, 8]);
+  }));
+  // The building under it: white and red panels on one side, dark glass with the sign on the other.
+  const scienceWorld = sprite(78, 24, (g) => {
+    rect(g, "#e9edf3", [0, 7, 42, 17]); rect(g, "#c3ccd9", [0, 7, 42, 1], [0, 15, 42, 1]);
+    for (let i = 0; i < 7; i++) rect(g, "#cf3140", [i * 6 + (i % 2), 8, 3, 7]);
+    for (let i = 0; i < 8; i++) rect(g, "#ffdf97", [2 + i * 5, 17, 3, 5]);
+    rect(g, "#f4f6fa", [40, 0, 38, 24]); rect(g, "#1c2740", [42, 2, 34, 15]); rect(g, "#31456b", [42, 2, 34, 1]);
+    const FONT = { S: "011100010001110", C: "011100100100011", I: "111010010010111", E: "111100110100111", N: "110101101101101", W: "101101101111101", O: "010101101101010", R: "110101110101101", L: "100100100100111", D: "110101101101110" };
+    [["SCIENCE", 45, 4], ["WORLD", 49, 10]].forEach(([word, x, y]) => [...word].forEach((c, i) => [...FONT[c]].forEach((on, n) => { if (on === "1") rect(g, "#ffffff", [x + i * 4 + (n % 3), y + Math.floor(n / 3), 1, 1]); })));
+    rect(g, "#ffdf97", [43, 18, 6, 6], [51, 18, 6, 6], [59, 18, 6, 6], [67, 18, 8, 6]);
+  });
+  const trophy = sprite(15, 16, (g) => {
+    line(g, "#93a4bd", "M4 2H1q0 6 4 6M11 2h3q0 6-4 6", 1.4);
+    path(g, "#c3cfe0", "M3 0h9q0 9-3 10v2h2v2H4v-2h2v-2Q3 9 3 0z"); rect(g, "#ffffff", [4, 1, 2, 6]); rect(g, "#93a4bd", [10, 1, 1, 6]); rect(g, "#1b3a6b", [3, 13, 9, 3]); rect(g, "#ffd166", [6, 14, 3, 1]);
+  });
+
   /* ---------- One small creature per tier ---------- */
 
   const tiers = {
@@ -214,5 +278,5 @@ window.MAXILLION_SPRITES = (() => {
     }),
   };
 
-  return { diver, boat, boatLights, mountains, cloud, kelp, smallFish, shark, jelly, whale, squid, angler, wreck, tree, treeLights, gifts, tiers, LIGHTS };
+  return { diver, ship, dome, scienceWorld, pod, trophy, boat, boatLights, mountains, cloud, kelp, smallFish, shark, jelly, whale, squid, angler, wreck, tree, treeLights, gifts, tiers, LIGHTS };
 })();

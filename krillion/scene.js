@@ -11,8 +11,8 @@ window.MAXILLION_SCENE = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let W, H, S, vw, vh, dpr;
-  const state = { mode: "start", sunk: 0, tier: null, tierAt: 0 };
-  const cam = { ready: false, surface: 0, diver: 0, sunk: 0 };
+  const state = { mode: "start", sunk: 0, tier: null, tierAt: 0, party: null, partyOn: false, partyAt: 0 };
+  const cam = { ready: false, surface: 0, diver: 0, sunk: 0, party: 0 };
   let bubbles = [];
   let last = 0;
 
@@ -78,6 +78,160 @@ window.MAXILLION_SCENE = (() => {
     g.fillStyle = light; g.fillRect(x - r, y - r, r * 2, r * 2);
   };
   const px = (color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
+
+  /* Surprises for certain answers. cam.party goes from 0 to 1 as one arrives, and back as it leaves. */
+
+  // The Whitecaps' playoff theme: Maxwell climbs to the summit, where a flag and the cup are waiting.
+  const climb = { at: 1, takes: 2.4, slope: 0.8 };
+  function mountain(age, mid, peak) {
+    const cap = Math.min(30, (H * 0.5 - peak) * 0.55), up = peak + (1 - cam.party) * H;
+    const done = Math.min(1, Math.max(0, age - climb.at - climb.takes) / 0.6);
+    if (done) glow(mid, up - 14, 90, "255,214,120", 0.5 * done);
+    for (let y = Math.max(0, Math.floor(up)); y < H; y++) {
+      const d = y - up, wide = Math.round(5 + d * climb.slope + Math.sin(d / 7) * 2), ridge = Math.round(mid + 2 + Math.sin(d / 9) * 4 + d * 0.08);
+      const x = Math.round(mid - wide);
+      px("#1f4676", x, y, ridge - x, 1); px("#122c52", ridge, y, mid + wide - ridge, 1);
+      if (d < cap * 1.5) for (let i = x; i < mid + wide; i++) { // Snow with a ragged lower edge
+        if (d < cap + Math.abs(((i - mid + 600) % 13) - 6) * 1.5 - 5 + Math.sin(i / 5) * 3) px(i < ridge ? "#eef5ff" : "#b4c9e4", i, y);
+      }
+    }
+  }
+  function climber(age, base, peak, mid) { // Where he stands: out to the foot of the slope, up it in hops, and on the top
+    const foot = Math.max(20, H * 0.5 - peak), go = Math.min(1, age / climb.at), p = Math.min(1, Math.max(0, (age - climb.at) / climb.takes));
+    const y = peak + foot * (1 - p) - 29, x = mid - 12 - foot * climb.slope * (1 - p);
+    const hop = p > 0 && p < 1 ? Math.abs(Math.sin(p * Math.PI * 8)) * 4 : p === 1 ? Math.max(0, Math.sin(age * 6)) * 3 : 0;
+    const spot = [base[0] + (x - base[0]) * go, base[1] + (y - base[1]) * go - hop];
+    return spot.map((v, i) => Math.round(base[i] + (v - base[i]) * (state.partyOn ? 1 : cam.party)));
+  }
+  function summit(t, age, mid, peak, dx, dy) {
+    const since = age - climb.at - climb.takes;
+    if (since < 0) return;
+    const down = (1 - cam.party) * H, x = mid - 19, y = Math.round(peak + 4 + down), tall = Math.round(Math.min(1, since / 0.4) * 36);
+    px("#dfe8f5", x, y - tall, 1, tall);
+    for (let i = 0; i < 17; i++) { // The flag, in the club's colours
+      const wave = Math.round(Math.sin(t * 5 - i / 3) * 1.4 * (i / 12));
+      ["#12284c", "#ffffff", "#8fc3ea"].forEach((c, k) => px(c, x - 1 - i, y - tall + k * 4 + wave, 1, 4));
+    }
+    put(ART.trophy, dx + 4, dy - 15 - Math.max(0, 1 - since / 0.4) * 24);
+    for (let i = 0; i < 46; i++) { // Confetti
+      const fall = since * (14 + rand(i) * 16) - rand(i + 5) * 40;
+      if (fall > 0) px(["#8fc3ea", "#ffffff", "#ffd166", "#4f7fc0"][i % 4], mid + (rand(i + 20) - 0.5) * W * 0.95 + Math.sin(t * 2 + i) * 4, fall % (H * 0.48) + down, 2, (t * 5 + i) % 2 < 1 ? 1 : 2);
+    }
+  }
+
+  // For the scenes above water: a sky over everything down to `to`. Colours run from top to bottom.
+  function sky(to, colors) {
+    const fade = g.createLinearGradient(0, 0, 0, to);
+    colors.forEach((c, i) => fade.addColorStop(i / (colors.length - 1), c));
+    g.globalAlpha = Math.min(1, cam.party * 1.1); g.fillStyle = fade; g.fillRect(0, 0, W, to); g.globalAlpha = 1;
+  }
+  const smooth = (n) => { n = Math.min(1, Math.max(0, n)); return n * n * (3 - 2 * n); };
+
+  // A desert at night, until the sun comes up all at once.
+  const BURNS = 1.5;
+  function sunburst(t, age, mid, feet) {
+    const lit = smooth((age - BURNS) / 0.25), cool = smooth((age - BURNS - 1) / 2.4), down = (1 - cam.party) * H, x = Math.round(Math.max(18, mid - 64)), y = feet - 3 + down;
+    const warm = (a, b) => rgb(mix(a, b, lit));
+    sky(feet + 12, [warm([3, 3, 8], [58, 22, 34]), warm([5, 5, 12], [150, 66, 38]), warm([8, 7, 14], [247, 170, 86])]);
+    if (age > BURNS - 0.7) { // A spark on the horizon, then a huge sun climbing over the dunes
+      const r = 1 + lit * 25, up = y - lit * 16 - cool * 6;
+      glow(x, up, 14 + lit * 120, "255,226,170", 0.35 + lit * 0.55);
+      if (lit) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + t * 0.12; for (let n = r + 5; n < r + 11 + (i % 2) * 5; n++) px("#ffe3a0", x + Math.cos(a) * n, up + Math.sin(a) * n, 2, 2); }
+      for (const [k, c] of [[1, "#ffd98a"], [0.8, "#fff3cf"], [0.55, "#ffffff"]]) { g.fillStyle = c; g.beginPath(); g.arc(x, up, r * k, 0, 7); g.fill(); }
+    }
+    const row = (i, sx) => Math.round(y + 4 + i * 16 - Math.sin(sx / (38 + i * 9) + i * 2.1) * (4 + i * 2) - (i ? 0 : 1));
+    for (let i = 0; i < 6; i++) { // Dunes, darker towards the bottom so the words stay readable
+      const face = [[196, 112, 58], [158, 84, 46], [118, 60, 38], [84, 42, 32], [58, 30, 28], [40, 22, 24]][i], edge = face.map((n) => Math.min(255, n * 1.35));
+      for (let sx = 0; sx < W; sx += 2) { const top = i ? row(i, sx) : Math.round(y + 3 + (Math.abs(sx - mid) < 24 ? 0 : Math.sin(sx / 21) * 2)); px(warm([10, 8, 14], edge), sx, top, 2, 1); px(warm([7, 6, 11], face), sx, top + 1, 2, H); }
+    }
+    if (lit) for (let i = 0; i < 40; i++) { const up = (t * (7 + rand(i) * 12) + rand(i + 9) * 200) % (feet + 20); px(i % 3 ? "#ffcf8a" : "#fff4d6", (rand(i + 30) * W + Math.sin(t + i) * 6 + t * 3) % W, y - up, 1, 1); }
+    // One flash, over the whole page, that fades away slowly.
+    if (!calm.matches) flash.style.opacity = state.partyOn ? lit * (1 - smooth((age - BURNS - 0.6) / 2)) * 0.97 : 0;
+  }
+  const flash = document.createElement("div");
+  flash.style.cssText = "position:fixed;inset:0;z-index:9;background:#fffdf4;opacity:0;pointer-events:none";
+  document.body.append(flash);
+
+  // The Odyssey. The ship comes in from the left at sunset and he hops aboard.
+  const BOARDS = 2.2;
+  function voyage(t, age, mid, feet) {
+    const down = (1 - cam.party) * H * 0.5, sea = feet + 8 + down, sun = Math.round(W * 0.16);
+    sky(sea + 4, ["#1d1740", "#6b2f5c", "#d8605a", "#ffb765"]);
+    g.globalAlpha = cam.party; glow(sun, sea - 6, 60, "255,214,140", 0.7); g.fillStyle = "#ffe6a8"; g.beginPath(); g.arc(sun, sea - 6, 11, 0, 7); g.fill(); g.globalAlpha = 1;
+    for (let x = 0; x < W; x++) { const h = Math.max(0, Math.sin(x / 31 + 1) * 9 + Math.sin(x / 11) * 3 - 1); if (h > 0) px("#4a2550", x, sea - h, 1, h + 6); } // Islands
+    const bob = Math.round(Math.sin(t * 1.5) * 1.5), left = Math.round(mid - 84 - (1 - smooth(age / BOARDS)) * (W + 30)), top = feet - 50 + bob + down;
+    const swell = (x, k) => Math.round(sea + k * 5 + Math.sin(x / (9 + k * 4) + t * (1.8 - k * 0.5) + k) * 1.8);
+    for (let x = 0; x < W; x++) px("#7a3a64", x, swell(x, -0.4), 1, 12);
+    put(ART.ship, left, top);
+    for (let i = 0; i < 8; i++) { // Oars
+      const stroke = Math.sin(t * 2.6 + i * 0.12), ox = left + 26 + i * 11, oy = top + 56;
+      for (let n = 0; n < 11; n++) px(n > 8 ? "#d9b27c" : "#8a5f3a", ox - n * (0.5 + stroke * 0.5), oy + n * 0.9, n > 8 ? 2 : 1, 1);
+    }
+    for (const [k, crest, body] of [[0.6, "#ffb98a", "#4b2a5c"], [2, "#b0648a", "#33204f"], [4, "#6d4a86", "#1d1a42"]]) for (let x = 0; x < W; x++) { const y = swell(x, k); px(crest, x, y, 1, 1); px(body, x, y + 1, 1, H); }
+    for (let i = 0; i < 14; i++) px("#ffd9a0", sun + Math.sin(i * 2.3 + t * 1.4) * (3 + i), sea + 6 + i * 2, 4 + (i % 3) * 2, 1); // Sun on the water
+  }
+
+  // Canada at the World Cup, in the summer when Science World was dressed up as a soccer ball.
+  function falseCreek(t, age, mid, feet) {
+    const down = (1 - cam.party) * H, y = feet + down, cx = Math.round(mid - 62), r = 30, cy = y - 41;
+    sky(feet + 6, ["#0b1534", "#24437c", "#7f86bd", "#f0b08c"]);
+    g.globalAlpha = cam.party; put(ART.mountains, mid - 190, y - 78); g.globalAlpha = 1;
+    for (let i = 0, x = mid + 22; x < W; i++) { const w = 9 + Math.round(rand(i + 61) * 8), h = 14 + rand(i + 71) * 26; px("#1c2f5e", x, y - h, w, h); for (let k = 0; k < 6; k++) if (rand(k + i * 7) > 0.4) px("#ffd98c", x + 2 + (k % 2) * 4, y - h + 3 + (k >> 1) * 5, 2, 2); x += w + 1; }
+    px("#0a1836", 0, y, W, H); // The water, with the ball reflected in it
+    const wrap = Math.max(0, Math.min(1, (age - 1.3) / 1.1)), cut = Math.round(wrap * 60);
+    g.save(); g.globalAlpha = 0.28; g.translate(0, 2 * y + 6); g.scale(1, -1); g.drawImage(ART.dome[1], 0, 0, Math.max(1, cut), 60, cx - r, cy - r, Math.max(1, cut), 60); g.restore();
+    for (let i = 0; i < 26; i++) px("rgba(150,185,235,.3)", (rand(i) * W + t * 2) % W, y + 7 + rand(i + 5) * 60, 5 + rand(i + 8) * 9, 1);
+    if (wrap) glow(cx, cy, 52, "255,255,255", 0.3 * wrap);
+    put(ART.dome[0], cx - r, cy - r); if (cut) { g.drawImage(ART.dome[1], 0, 0, cut, 60, cx - r, cy - r, cut, 60); if (cut < 60) px("#ffffff", cx - r + cut, cy - Math.sqrt(Math.max(0, r * r - (cut - r) ** 2)), 1, 2 * Math.sqrt(Math.max(0, r * r - (cut - r) ** 2))); }
+    for (let i = 0; i < 18; i++) if (Math.floor(t * 2.4 + rand(i) * 9) % 3 === 0) { const a = rand(i + 2) * 6.3, d = Math.sqrt(rand(i + 12)) * 26; px("#ffffff", cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1, 1); }
+    put(ART.scienceWorld, cx - 28, y - 24);
+    px("#8f9cb5", 0, y, W, 3); px("#55627f", 0, y + 3, W, 2); // The seawall
+    if (wrap === 1) for (let i = 0; i < 40; i++) { const fall = (age - 2.4) * (14 + rand(i) * 16) - rand(i + 5) * 40; if (fall > 0) px(i % 2 ? "#ffffff" : "#ff4d5a", rand(i + 20) * W + Math.sin(t * 2 + i) * 4, fall % (feet - 6) + down, 2, (t * 5 + i) % 2 < 1 ? 1 : 2); }
+  }
+
+  // Space, until a green glow washes over everything. He rides a little ship across the clouds.
+  function clouds(t, age, mid, feet) {
+    const wash = smooth((age - 0.5) / 1.8), down = (1 - cam.party) * H, tint = (a, b) => rgb(mix(a, b, wash));
+    sky(H, [tint([4, 5, 16], [6, 60, 38]), tint([6, 8, 22], [40, 170, 92]), tint([5, 8, 18], [10, 66, 44]), tint([4, 6, 14], [4, 26, 20])]);
+    for (let i = 0; i < 50; i++) px(wash > 0.6 && i % 2 ? "#b9ffd0" : "#e8f1ff", (rand(i + 3) * W - t * (3 + rand(i) * 5) + W * 40) % W, rand(i + 40) * feet, 1, 1);
+    glow(W * 0.5, feet - 10, W * 0.6, "150,255,170", 0.45 * wash);
+    for (let i = 0; i < 5; i++) { // Banks of cloud, the nearest ones fastest and darkest
+      const face = [[72, 206, 120], [44, 160, 94], [24, 112, 70], [12, 72, 48], [6, 42, 32]][i], top = feet + 16 + i * 14 + down;
+      for (let x = 0; x < W; x += 2) { const s = x + t * (8 + i * 7), y = Math.round(top - Math.abs(Math.sin(s / (19 + i * 5) + i)) * (7 + i) - Math.sin(s / 47) * 3); px(tint([12, 16, 34], face.map((n) => Math.min(255, n * 1.3 + 14))), x, y, 2, 2); px(tint([8, 11, 26], face), x, y + 2, 2, H); }
+    }
+  }
+  const podAt = (t, age) => (1 - smooth(age / 1.2)) * 50 + Math.sin(t * 1.8) * 2;
+
+  // An arena where all the colour drains away: sweeping spotlights, pennants and paper streamers.
+  function arena(t, age, mid, feet) {
+    const down = (1 - cam.party) * H, y = feet + down;
+    sky(feet + 4, ["#050505", "#161616", "#3a3a3a"]);
+    for (let row = 0; row < 7; row++) for (let x = 0; x < W; x += 5) { // Curved stands, full of people
+      const top = y - 14 - row * 7 - ((x - mid) / W) ** 2 * (30 + row * 10), n = rand(row * 131 + x); px(row % 2 ? "#4a4a4a" : "#2a2a2a", x, top, 5, 7); if (n > 0.35) px(n > 0.72 ? "#f4f4f4" : "#9a9a9a", x + 1, top + 1 - Math.max(0, Math.sin(t * 4 + n * 30)), 3, 4);
+    }
+    for (let i = 0; i < 9; i++) { const x = (i + 0.5) * W / 9, top = y - 72 - ((x - mid) / W) ** 2 * 100; px("#d8d8d8", x, top, 1, 24); for (let n = 0; n < 11; n++) px(n % 4 < 2 ? "#ffffff" : "#111111", x + 1 + n, top + Math.sin(t * 4 + i - n / 3) + n * 0.25, 1, Math.max(1, 7 - n * 0.6)); }
+    px("#f2f2f2", 0, y - 12, W, 11); for (let x = 0; x < W; x += 12) px("#111111", x, y - 12, 6, 11);
+    const sand = g.createLinearGradient(0, y, 0, y + 56); sand.addColorStop(0, "#f7f7f7"); sand.addColorStop(0.4, "#8a8a8a"); sand.addColorStop(1, "#0d0d0d"); g.fillStyle = sand; g.fillRect(0, y - 1, W, H);
+    for (const s of [-1, 1]) { const from = mid + s * W * 0.46, to = mid + Math.sin(t * 0.9 + s) * 14 * Math.max(0, 1 - age / 5); g.fillStyle = `rgba(255,255,255,${0.16 * cam.party})`; g.beginPath(); g.moveTo(from - 2, 0); g.lineTo(from + 2, 0); g.lineTo(to + 26, y + 6); g.lineTo(to - 26, y + 6); g.fill(); }
+    px("rgba(0,0,0,.35)", mid - 11, y - 1, 22, 2);
+    for (let i = 0; i < 30; i++) { const fall = (t * (12 + rand(i) * 12) + rand(i + 9) * 300) % feet; px(i % 3 ? "#ffffff" : "#161616", rand(i + 20) * W + Math.sin(t * 2 + i) * 6, fall + down, 1, 4); }
+  }
+  function drain() { // Takes the colour out of everything drawn so far, Maxwell included
+    g.save(); g.globalCompositeOperation = "saturation"; g.globalAlpha = cam.party; g.fillStyle = "#808080"; g.fillRect(0, 0, W, H); g.restore();
+  }
+
+  // Each surprise: what goes behind Maxwell, what goes beside him, and how he moves.
+  const SHOWS = {
+    summit: { behind: (t, age, mid, feet) => mountain(age, mid, feet), beside: summit, stand: (age, base, mid, feet) => climber(age, base, feet, mid), kicks: (age) => age < climb.at + climb.takes },
+    sunburst: { behind: sunburst, stand: (age, base, mid) => [mid - 12, cam.diver] },
+    arena: { behind: arena, beside: drain, stand: (age, base, mid) => [mid - 12, cam.diver] },
+    clouds: {
+      behind: (t, age, mid, feet) => { clouds(t, age, mid, feet); const y = feet - 4 + podAt(t, age); for (let i = 0; i < 9; i++) px(i % 2 ? "#fff3c4" : "#ffb347", mid - 36 - i * 2 - Math.random() * 3, y + 14 + (rand(i) - 0.5) * 6, 3, 2); put(ART.pod, mid - 34, y); },
+      stand: (age, base, mid) => [mid - 12, cam.diver + (calm.matches ? 0 : podAt(performance.now() / 1000, age))],
+    },
+    ship: { behind: voyage, stand: (age, base, mid) => { const hop = smooth((age - BOARDS + 0.35) / 0.5), bob = Math.sin(performance.now() / 1000 * 1.5) * 1.5; return [mid - 12, cam.diver + (1 - hop) * 12 - Math.sin(hop * Math.PI) * 9 + bob]; }, kicks: (age) => age < BOARDS },
+    dome: { behind: falseCreek, stand: (age, base, mid) => [mid - 8, cam.diver - (age > 2.4 ? Math.max(0, Math.sin(age * 6)) * 3 : 0)] },
+  };
 
   function paint(t) {
     const surf = cam.surface - cam.sunk * step();
@@ -196,18 +350,27 @@ window.MAXILLION_SCENE = (() => {
 
     // Maxwell.
     const swimming = state.mode !== "start";
-    const dx = Math.round(mid - 12 + (swimming ? Math.sin(t / 1.7) * 3 : 0));
-    const dy = Math.round(cam.diver + (swimming ? Math.sin(t * 1.3) * 3 : Math.round(Math.sin(t * 1.3) * 1.5)));
+    let dx = Math.round(mid - 12 + (swimming ? Math.sin(t / 1.7) * 3 : 0));
+    let dy = Math.round(cam.diver + (swimming ? Math.sin(t * 1.3) * 3 : Math.round(Math.sin(t * 1.3) * 1.5)));
+    const age = calm.matches ? 9 : t - state.partyAt, peak = Math.round(cam.diver + 29), party = cam.party > 0.01 ? SHOWS[state.party] : null;
+    party?.behind(t, age, Math.round(mid), peak);
+    if (party?.stand) { // Eases him into place, and back to swimming afterwards
+      const base = [dx, dy], blend = state.party === "summit" ? 1 : cam.party;
+      [dx, dy] = party.stand(age, base, Math.round(mid), peak).map((v, i) => Math.round(base[i] + (v - base[i]) * blend));
+    }
+    if (!party) flash.style.opacity = 0;
     if (swimming) glow(dx + 11, dy + 14, 36, "120,220,255", 0.3);
     if (state.tier && state.mode === "reveal") {
-      const age = calm.matches ? 2 : t - state.tierAt, art = ART.tiers[state.tier], a = Math.min(1, age / 0.7);
+      const art = ART.tiers[state.tier], a = calm.matches ? 1 : Math.min(1, (t - state.tierAt) / 0.7);
       const orbit = (1 - a) ** 2 * W * 0.6;
-      const tx = mid + 24 + orbit, ty = dy + 14 - art.height / 2 + Math.sin(t * 2) * 4;
+      const tx = mid + 24 + orbit, ty = (party?.stand ? cam.diver : dy) + 14 - art.height / 2 + Math.sin(t * 2) * 4;
       glow(tx + art.width / 2, ty + art.height / 2, 30, GLOWS[state.tier], 0.5); put(art, tx, ty);
     }
-    put(ART.diver[t % 4.3 < 0.16 ? 2 : swimming && Math.floor(t * 2.5) % 2 ? 1 : 0], dx, dy);
+    const kick = party?.stand ? party.kicks?.(age) && Math.floor(t * 7) % 2 : swimming && Math.floor(t * 2.5) % 2;
+    put(ART.diver[t % 4.3 < 0.16 ? 2 : kick ? 1 : 0], dx, dy);
+    party?.beside?.(t, age, Math.round(mid), peak, dx, dy);
 
-    if (swimming && !calm.matches && Math.random() < 0.09 + Math.min(0.6, cam.rush * 2)) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
+    if (swimming && !party?.stand && !calm.matches && Math.random() < 0.09 + Math.min(0.6, cam.rush * 2)) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
     g.lineWidth = 1; g.strokeStyle = "rgba(190,236,255,.85)";
     bubbles = bubbles.filter((b) => b.y > Math.max(-5, surf + 4));
     for (const b of bubbles) { b.y -= 0.7 + b.r * 0.2 + cam.rush * 60; g.beginPath(); g.arc(Math.round(b.x + Math.sin(t * 3 + b.w) * 2) + 0.5, Math.round(b.y) + 0.5, b.r, 0, 7); g.stroke(); }
@@ -263,6 +426,9 @@ window.MAXILLION_SCENE = (() => {
       cam.sunk += (state.sunk - cam.sunk) * ease;
       cam.rush = Math.abs(cam.sunk - before);
     }
+    const wanted = state.partyOn && state.mode === "reveal" ? 1 : 0;
+    if (!wanted) state.partyOn = false;
+    cam.party = calm.matches ? wanted : cam.party + (wanted - cam.party) * (1 - Math.exp(-dt * (wanted ? 3.2 : 6)));
     // The floor meets the flippers after a perfect dive.
     cam.floorGap = to.diver + 30 - cam.surface;
     paint(t);
@@ -278,6 +444,7 @@ window.MAXILLION_SCENE = (() => {
     mode(name) { state.mode = name; },
     sink(sunk, animate) { state.sunk = sunk; if (!animate) cam.ready = false; },
     tier(name) { state.tier = ART.tiers[name] ? name : null; state.tierAt = performance.now() / 1000; },
+    party(name) { state.partyOn = !!name; if (name) { Object.assign(state, { party: name, partyAt: performance.now() / 1000 }); cam.party = 0; } },
     paint(now) { last = now - 100; cam.ready = false; frame(now); },
   };
 })();

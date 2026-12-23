@@ -7,23 +7,42 @@
    - `note` is optional small print under the prompt. `ignore` is an optional list
      of filler words to skip; with it, word order stops mattering too. `not` is an
      optional list of wrong answers that look like typos of right ones.
+   - `moments` is an optional list of surprises: when the answer contains `word`, the
+     scene plays `show`, if there is one (they are drawn in scene.js), and `line` replaces the usual caption.
    - Use 5 to 10 prompts; depth and scoring adjust by themselves.
    - Change `edition` when you change the questions. It starts a fresh
      leaderboard and lets everyone dive again. */
 
+// Turns "Title — Artist; Guest|other title" into an answer that is shown as "Title by Artist, Guest"
+// and accepts each title alone, or with anyone on it ("nights frank ocean", "nights by frank").
+const songs = (list) => list.map((entry) => {
+  const [full, ...also] = entry.split("|");
+  const [title, artists] = full.split(" — ");
+  const everyone = artists.split("; "), shown = everyone.join(", ");
+  const short = everyone[0].replace(/^The /, "").split(/,? /)[0];
+  const singers = [...new Set([...everyone, shown, short])].flatMap((s) => (s.includes("$") ? [s, s.replace(/\$/g, "S")] : [s]));
+  const names = [title, ...also].flatMap((t) => [t, ...singers.flatMap((s) => [`${t} by ${s}`, `${t} ${s}`])]);
+  return [`${title} by ${shown}`, ...names].join("|");
+});
 window.MAXILLION_GAME = {
-  edition: "2026-six",
+  edition: "2026-seven",
   seconds: 25,
 
   prompts: [
     {
-      // From Maxwell's public Letterboxd diary, 22 December 2026. The tiers are guesses.
+      // From Maxwell's public Letterboxd diary, 22 December 2026, plus two Dune rewatches he hadn't logged. The tiers are guesses.
       prompt: "Name a movie I've watched in 2026",
       note: "Rewatches count.",
+      moments: [
+        { word: "Dune: Part Three", show: "sunburst", line: "Bright out here." },
+        { word: "Dune: Part Two", show: "arena", line: "All the colour left the room." },
+        { word: "Project Hail Mary", show: "clouds", line: "Everything went green." },
+        { word: "The Odyssey", show: "ship", line: "The long way home." },
+      ],
       answers: {
-        plankton: ["Dune: Part Three|dune 3|dune three|dune", "Avengers: Doomsday|avengers|doomsday", "The Odyssey", "Spider-Man: Brand New Day|spider man|brand new day|spiderman 4"],
+        plankton: ["Dune: Part Three|dune 3|dune three|dune part 3", "Avengers: Doomsday|avengers|doomsday", "The Odyssey", "Spider-Man: Brand New Day|spider man|brand new day|spiderman 4"],
         tooClever: ["2001: A Space Odyssey|2001|space odyssey", "The Graduate"],
-        schooler: ["Project Hail Mary|hail mary|phm", "The Lord of the Rings: The Fellowship of the Ring|fellowship of the ring|the fellowship of the ring|lord of the rings fellowship of the ring|lord of the rings|lotr|lotr 1", "The Lord of the Rings: The Two Towers|two towers|the two towers|lord of the rings two towers|lotr 2", "The Lord of the Rings: The Return of the King|return of the king|the return of the king|lord of the rings return of the king|lotr 3", "The Hunger Games: Sunrise on the Reaping|sunrise on the reaping|hunger games", "Minions & Monsters|minions|minions 3", "Godzilla Minus One|godzilla", "Hoppers", "Backrooms|the backrooms", "Resident Evil", "Coyote vs. Acme|coyote versus acme", "Clayface", "Nope", "Avatar Aang: The Last Airbender|avatar aang|avatar the last airbender|the last airbender|legend of aang"],
+        schooler: ["Project Hail Mary|hail mary|phm", "Dune|dune 1|dune one|dune part one|dune part 1|dune 2021", "Dune: Part Two|dune 2|dune two|dune part 2", "The Lord of the Rings: The Fellowship of the Ring|fellowship of the ring|the fellowship of the ring|lord of the rings fellowship of the ring|lord of the rings|lotr|lotr 1", "The Lord of the Rings: The Two Towers|two towers|the two towers|lord of the rings two towers|lotr 2", "The Lord of the Rings: The Return of the King|return of the king|the return of the king|lord of the rings return of the king|lotr 3", "The Hunger Games: Sunrise on the Reaping|sunrise on the reaping|hunger games", "Minions & Monsters|minions|minions 3", "Godzilla Minus One|godzilla", "Hoppers", "Backrooms|the backrooms", "Resident Evil", "Coyote vs. Acme|coyote versus acme", "Clayface", "Nope", "Avatar Aang: The Last Airbender|avatar aang|avatar the last airbender|the last airbender|legend of aang"],
         rare: ["Godzilla Minus Zero", "Digger", "Casino Royale", "Heat", "Raiders of the Lost Ark|indiana jones", "Night at the Museum", "Kung Fu Panda 3", "X-Men: First Class|x men|first class", "Elemental", "The Further Mis-Adventures of Cliff Booth|cliff booth|further misadventures of cliff booth|the adventures of cliff booth", "The Drama", "Send Help", "Disclosure Day", "28 Years Later: The Bone Temple|the bone temple|bone temple", "Barbarian", "Ghost in the Shell", "Nausicaä of the Valley of the Wind|nausicaa", "People We Meet on Vacation", "Before Sunset", "Obsession", "Love, Simon", "Do the Right Thing", "Lawrence of Arabia"],
         deepCut: ["Heretic", "Nickel Boys", "Boyz n the Hood|boys in the hood|boyz in the hood", "After Hours", "Possession", "Y Tu Mamá También", "Sorry, Baby", "If I Had Legs I'd Kick You", "The Rip", "Roofman", "Lurker", "Nirvanna the Band the Show the Movie|nirvanna the band the show|nirvanna|nirvana the band the show the movie|nirvana the band the show", "The Invite", "Primetime", "Hope", "Look Back", "Wild Horse Nine", "A Brighter Summer Day", "Yi Yi", "Secret Sunshine", "La Bola Negra|the black ball", "Behemoth!", "Once Upon a Time in the Middle East", "You Can See Everything", "All of a Sudden", "Possible Love", "The Debut", "Dear You", "Voicemails for Isabelle", "Love Letter", "Leviticus", "The King's Warden", "Long Day's Journey Into Night", "Resurrection"],
         maxillion: ["Elsinore"],
@@ -94,15 +113,20 @@ window.MAXILLION_GAME = {
     {
       prompt: "Name a concert or sporting event I attended in 2026",
       note: "For a game, naming the opponent can sink you deeper.",
+      moments: [
+        { word: "Whitecaps", show: "summit", line: "Summit reached. MLS Cup champions!" },
+        { word: "Utah Mammoth", line: "Truly a one in a krillion type of game." },
+        { word: "Canada", show: "dome", line: "Science World wore it best." },
+      ],
       // These words are skipped and word order doesn't matter, so "Dallas Canucks game" works.
       ignore: ["vs", "versus", "v", "against", "at", "in", "the", "a", "and", "game", "games", "match", "concert", "show", "tour", "live", "vancouver", "abbotsford"],
       answers: {
         plankton: ["Bruno Mars|bruno", "Phoebe Bridgers|phoebe|phoebe bridgers lost", "Olivia Rodrigo|olivia", "Canada at the World Cup|canada world cup|canada fifa world cup|canada world cup soccer|world cup|fifa world cup|fifa|canada soccer|canada", "A Canucks game|canucks|canucks hockey|hockey|nhl", "A Whitecaps game|whitecaps|whitecaps soccer|whitecaps playoffs|whitecaps playoff|soccer|mls"],
         tooClever: [],
         schooler: ["Whitecaps in the MLS Cup final|mls cup|mls cup final|mls final|whitecaps mls cup|whitecaps mls cup final|whitecaps final|whitecaps new england|whitecaps revolution|whitecaps new england revolution|new england revolution", "aespa", "Whitecaps vs San Jose|whitecaps earthquakes|whitecaps san jose earthquakes|san jose earthquakes|whitecaps semifinal|mls semifinal|western semifinal|western conference semifinal|whitecaps western semifinal", "Canucks vs Minnesota|canucks wild|canucks minnesota wild|minnesota wild|hughes return|quinn hughes return", "Whitecaps vs St. Louis City|whitecaps st louis|whitecaps saint louis|whitecaps saint louis city|st louis city|st louis|western final|western conference final|conference final|whitecaps western final|whitecaps western conference final|whitecaps conference final", "TWICE"],
-        rare: ["Canada vs Qatar|qatar|canada qatar world cup", "Canada vs Switzerland|switzerland|canada swiss|canada switzerland world cup", "Tame Impala", "Canucks vs Utah Mammoth|canucks utah|canucks mammoth|utah mammoth", "Canucks vs Vegas|canucks golden knights|canucks knights|canucks vegas golden knights|vegas golden knights|canucks las vegas"],
-        deepCut: ["ISOxo", "ILLENIUM", "Canucks vs Tampa Bay|canucks tampa|canucks lightning|canucks tampa bay lightning|tampa bay lightning", "Canucks vs Dallas|canucks stars|canucks dallas stars|dallas stars"],
-        maxillion: ["Canucks vs New Jersey Devils|canucks new jersey|canucks jersey|canucks devils|canucks nj|canucks nj devils|new jersey devils"],
+        rare: ["Canada vs Qatar|qatar|canada qatar world cup", "Canada vs Switzerland|switzerland|canada swiss|canada switzerland world cup", "Tame Impala", "Canucks vs Vegas|canucks golden knights|canucks knights|canucks vegas golden knights|vegas golden knights|canucks las vegas"],
+        deepCut: ["ISOxo", "ILLENIUM", "Canucks vs Tampa Bay|canucks tampa|canucks lightning|canucks tampa bay lightning|tampa bay lightning", "Canucks vs Dallas|canucks stars|canucks dallas stars|dallas stars", "Canucks vs New Jersey Devils|canucks new jersey|canucks jersey|canucks devils|canucks nj|canucks nj devils|new jersey devils"],
+        maxillion: ["Canucks vs Utah Mammoth|canucks utah|canucks mammoth|utah mammoth"],
       },
     },
     {
@@ -132,5 +156,17 @@ window.MAXILLION_GAME = {
         maxillion: ["Asa Sushi|asa"],
       },
     },
-  ],
+    {
+      // Maxwell's own list, in full. The tiers are guesses.
+      prompt: "Name one of my top songs of all time",
+      note: "The title is enough.",
+      answers: {
+        plankton: songs(["Ivy — Frank Ocean", "Nights — Frank Ocean|night", "Bags — Clairo", "Sofia — Clairo|sophia", "BIRDS OF A FEATHER — Billie Eilish", "EARFQUAKE — Tyler, The Creator|earthquake", "See You Again — Tyler, The Creator; Kali Uchis", "SUGAR — BROCKHAMPTON", "As It Was — Harry Styles", "Bad Habit — Steve Lacy"]),
+        tooClever: songs(["White Ferrari — Frank Ocean", "About You — The 1975", "Sundress — A$AP Rocky", "Ghost Town — Kanye West; PARTYNEXTDOOR", "My Kind of Woman — Mac DeMarco"]),
+        schooler: songs(["Peach — Kevin Abstract", "Softly — Clairo", "Sexy to Someone — Clairo", "GINGER — BROCKHAMPTON", "GOLD — BROCKHAMPTON", "BLEACH — BROCKHAMPTON", "SWEET — BROCKHAMPTON", "Self Control — Frank Ocean", "Chanel — Frank Ocean", "Pink + White — Frank Ocean|pink and white|pink white", "Lost — Frank Ocean", "Japanese Denim — Daniel Caesar", "love is embarrassing — Olivia Rodrigo", "NEW MAGIC WAND — Tyler, The Creator", "A BOY IS A GUN* — Tyler, The Creator", "911 / Mr. Lonely — Tyler, The Creator; Frank Ocean; Steve Lacy|911|mr lonely|mister lonely", "Boredom — Tyler, The Creator; Rex Orange County; Anna of the North", "Shoota — Playboi Carti; Lil Uzi Vert|shooter", "Love It If We Made It — The 1975", "Robbers — The 1975", "It's Not Living (If It's Not With You) — The 1975|it's not living|not living", "Not Strong Enough — boygenius", "Perfect Places — Lorde", "Supercut — Lorde", "eternal sunshine — Ariana Grande", "Motion Sickness — Phoebe Bridgers", "LOVE. — Kendrick Lamar; Zacari", "Satellite — Harry Styles", "Sweet Nothing — Taylor Swift", "Good News — Mac Miller", "Myth — Beach House"]),
+        rare: songs(["In My Room — Frank Ocean", "DHL — Frank Ocean", "Close To You — Frank Ocean", "CRYBABY :*( — Dijon|cry baby", "The Dress — Dijon", "Many Times — Dijon", "Touching Yourself — The Japanese House", "i saw you in a dream — The Japanese House", "Saw You In A Dream — The Japanese House", "Juno — Choker", "UGH! — The 1975", "Sinking — Clairo", "Closer To You — Clairo", "Add Up My Love — Clairo", "Impossible — Clairo", "North — Clairo", "Empty — Kevin Abstract", "Baby Boy — Kevin Abstract", "BS — Still Woozy", "WHAT'S GOOD — Tyler, The Creator", "PUPPET — Tyler, The Creator", "Where This Flower Blooms — Tyler, The Creator; Frank Ocean", "NO HALO — BROCKHAMPTON", "BOY BYE — BROCKHAMPTON", "SISTER/NATION — BROCKHAMPTON|sister|nation", "QUEER — BROCKHAMPTON", "SUNNY — BROCKHAMPTON", "STAR — BROCKHAMPTON", "TOKYO — BROCKHAMPTON", "1998 TRUMAN — BROCKHAMPTON|truman", "SUMMER — BROCKHAMPTON", "RENTAL — BROCKHAMPTON", "GAMBA — BROCKHAMPTON", "IF YOU PRAY RIGHT — BROCKHAMPTON", "FIGHT — BROCKHAMPTON", "1999 WILDFIRE — BROCKHAMPTON|wildfire", "JUNKY — BROCKHAMPTON|junkie", "Politics & Violence — Dominic Fike|politics violence", "Why — Dominic Fike", "Kingston — Faye Webster", "Purity — A$AP Rocky; Frank Ocean", "OG Beeper — A$AP Rocky", "SUPERPOSITION — Daniel Caesar; John Mayer", "CYANIDE — Daniel Caesar", "Streetcar — Daniel Caesar|street car", "Pluto Projector — Rex Orange County", "Overdue — Metro Boomin; Travis Scott", "Now I'm In It — HAIM", "SHOOTING STAR — XG"]),
+        deepCut: songs(["Anniversary — Mulherin", "On Me — Mulherin; Dijon", "nhs — slowthai", "feel away — slowthai; James Blake; Mount Kimbie", "Mood — SiR; Zacari", "Omaha — Toro y Moi", "Yo Love — Vince Staples; 6LACK; Mereba", "Teenage Headache Dreams — Mura Masa; Ellie Rowsell; Wolf Alice", "Evergreen — Ryan Beatty", "Brother — Ryan Beatty", "Show Me — James Blake; Monica Martin", "Summertime In Paris — Jaden; WILLOW", "Need Your Love — Tennis", "I'll Haunt You — Tennis", "Dark & Handsome — Blood Orange; Toro y Moi|dark handsome", "Chosen — Blood Orange; Caroline Polachek", "Can We — Jim-E Stack; Kacy Hill", "Paramedic! — SOB X RBE", "Herside Story — GoldLink; Hare Squead|her side story", "Petrol Bliss — Choker", "Risk — FKJ; Bas", "Bleed — Malcolm Todd; Omar Apollo", "BUSY / SIRENS — Saba; theMIND|busy|sirens", "In Undertow — Alvvays"]),
+        maxillion: songs(["Steeeam — Shelly|steam|steeam|steeeeam"]),
+      },
+    },  ],
 };

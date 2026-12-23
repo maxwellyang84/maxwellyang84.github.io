@@ -100,12 +100,14 @@
     return best;
   }
 
-  /* ---------- Saved progress: one dive each, and a refresh doesn't restart it ---------- */
+  /* ---------- Saved progress: the first dive counts, and a refresh doesn't restart it ---------- */
 
   const STORE = "maxillion:dive:" + GAME.edition;
   let dive = null;
   try { dive = JSON.parse(localStorage.getItem(STORE)); } catch { /* start fresh */ }
-  const remember = () => { try { localStorage.setItem(STORE, JSON.stringify(dive)); } catch { /* private mode */ } };
+  // Replays are only for fun: `dive` becomes the replay, `first` keeps the real one, and nothing is saved.
+  let first = null;
+  const remember = () => { if (first) return; try { localStorage.setItem(STORE, JSON.stringify(dive)); } catch { /* private mode */ } };
   const score = () => (dive ? dive.rounds.reduce((sum, r) => sum + TIERS[r.tier].points, 0) : 0);
 
   const codes = () => dive.rounds.map((r) => TIERS[r.tier].code).join("");
@@ -177,7 +179,7 @@
         <ul class="rules">
           <li>Rare answers sink</li>
           <li>Wrong ones cost time</li>
-          <li>One dive only</li>
+          <li>First dive counts</li>
         </ul>
         <p class="foot"><button type="button" class="link" id="peek">leaderboard</button>
           ${GAME.placeholder ? "<span>test questions for now</span>" : ""}</p>
@@ -272,13 +274,15 @@
     const tier = TIERS[round.tier];
     const last = dive.rounds.length === TOTAL;
     tag.classList.remove("hurry");
+    const moment = tier.points && GAME.prompts[dive.rounds.length - 1].moments?.find((m) => round.answer.includes(m.word));
     SCENE.tier(round.tier);
+    SCENE.party(moment?.show);
     show("reveal", `
       <section class="reveal ${round.tier}">
         <h2>${tier.name}</h2>
         <p>${round.answer ? `“${esc(round.answer)}”` : "Out of time"}</p>
         <p>${tier.points ? `<em>+${tier.points} pts</em> · sink ${metres(tier.points)}` : "+0 pts"}</p>
-        <p class="note">${tier.line}</p>
+        <p class="note">${moment?.line ?? tier.line}</p>
       </section>
       <div class="next"><button id="on" class="big">${last ? "See results" : "Descend ▼"}</button></div>`);
     if (animate) SOUND.play(round.tier);
@@ -298,7 +302,7 @@
     let rank = 0;
     return rows.map((r, i) => {
       if (!i || r.score !== rows[i - 1].score) rank = i + 1;
-      const me = dive?.saved && BOARD.same(r.name, dive.name);
+      const mine = first ?? dive, me = mine?.saved && BOARD.same(r.name, mine.name);
       return `<li class="${me ? "me" : ""}"><b>${rank}</b><span>${esc(r.name)}</span>
         <em>${esc(r.score)}</em><i class="dive">${emojis(r.dive)}</i></li>`;
     }).join("");
@@ -333,7 +337,8 @@
 
   async function saveScore() {
     const slot = $("save");
-    if (dive.saved) { slot.innerHTML = ""; return fillBoard(); }
+    if (first) return fillBoard();
+    if (dive.saved) { slot.innerHTML = ""; offerReplay(); return fillBoard(); }
     slot.innerHTML = `<p class="note">Saving your score…</p>`;
     try {
       try {
@@ -347,6 +352,7 @@
       dive.saved = true;
       remember();
       slot.innerHTML = "";
+      offerReplay();
     } catch (err) {
       if (!(err instanceof BOARD.NameTaken)) dive.tried = dive.name;
       remember();
@@ -366,6 +372,18 @@
       };
     }
     fillBoard();
+  }
+
+  // Offered once the real score is on the leaderboard.
+  function offerReplay() {
+    $("again").innerHTML = `<button type="button" class="big">Play again for fun</button><p class="note">Replays don't change the leaderboard.</p>`;
+    $("again").querySelector("button").onclick = () => {
+      first ??= dive;
+      dive = { name: first.name, rounds: [], deadline: 0, saved: false };
+      sinkTo(0);
+      SOUND.play("dive");
+      nextPrompt();
+    };
   }
 
   // Every accepted answer to one question, deepest first, with a tier filter and a search.
@@ -426,10 +444,10 @@
     const points = score();
     show("end", `
       <section class="sheet" tabindex="0" aria-label="Results">
-      <p class="count">${esc(dive.name)}, you reached</p>
+      <p class="count">${first ? "Just for fun, you reached" : `${esc(dive.name)}, you reached`}</p>
       <h2 class="final">${metres(points)}</h2>
       <p>${points} of ${MAX_POINTS} points</p>
-      <div id="save"></div>
+      <div id="save">${first ? `<p class="note">Your first dive still counts. <button type="button" class="link" id="real">See that result</button></p>` : ""}</div>
       <h3>Leaderboard</h3>
       <div id="board"></div>
       <h3>Your dive</h3>
@@ -444,7 +462,11 @@
           </summary>
           <div class="answers"></div>
         </details></li>`).join("")}</ol>
-      <button id="share" class="big">Copy result</button></section>`);
+      <button id="share" class="big">Copy result</button><div id="again"></div></section>`);
+    if (first) {
+      offerReplay();
+      $("real").onclick = () => { [dive, first] = [first, null]; sinkTo(score()); endScreen(); };
+    }
     tag.querySelectorAll(".recap details").forEach((box, i) => {
       box.ontoggle = () => {
         const slot = box.querySelector(".answers");
@@ -452,7 +474,7 @@
       };
     });
     $("share").onclick = async () => {
-      const text = `Maximillion 🦐\n${points}\n\n${emojis(codes())}\n${location.href.split(/[?#]/)[0]}`;
+      const text = `Maximillion 🦐${first ? " (just for fun)" : ""}\n${points}\n\n${emojis(codes())}\n${location.href.split(/[?#]/)[0]}`;
       try {
         await navigator.clipboard.writeText(text);
         $("share").textContent = "Copied";
