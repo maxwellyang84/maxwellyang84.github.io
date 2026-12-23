@@ -1,11 +1,11 @@
 /* The street on the homepage, with San Francisco, Toronto and Vancouver weather along it. It is drawn once, small, in code; then a slice of it
    is copied to the page each frame and scaled up. Walking right goes back in time. */
 {
-  const W = 1780;     // length of the street
+  const W = 2000;     // length of the street
   const H = 150;      // height of the view
   const G = 116;      // where the ground starts
-  const PIER = 1602;  // where the street meets the water
-  const EDGE = 1656;  // end of the pier
+  const PIER = 1822;  // where the street meets the water
+  const EDGE = 1876;  // end of the pier
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
@@ -14,9 +14,10 @@
 
   /* ---------- Drawing the street ---------- */
 
-  const [world, g] = make(W, G);
+  const [world, wg] = make(W, G);
+  let g = wg; // What is being drawn on: the street, or for a while the inside of the Life Building
   const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", D: "110101101101110", W: "1000110001101011101110001", K: "101110100110101", B: "110101110101110", X: "101101010101101", 0: "111101101101111", 1: "010110010010111", 3: "111001011001111", 5: "111100111001111", 8: "111101111101111", 9: "111101111001111", "%": "101001010100101", " ": "000000000000000" };
+  const GLYPH = { S: "111100111001111", T: "111010010010010", R: "110101110101101", I: "111010010010111", P: "111101111100100", E: "111100111100111", G: "111100101101111", N: "10011101101110011001", A: "111101111101101", F: "111100111100100", U: "101101101101111", L: "100100100100111", M: "1000111011101011000110001", H: "101101111101101", O: "111101101101111", C: "111100100100111", D: "110101101101110", W: "1000110001101011101110001", K: "101110100110101", B: "110101110101110", X: "101101010101101", J: "001001001101111", 0: "111101101101111", 1: "010110010010111", 3: "111001011001111", 5: "111100111001111", 8: "111101111101111", 9: "111101111001111", "%": "101001010100101", " ": "000000000000000" };
   const wide = (ch) => GLYPH[ch].length / 5; // Every letter is five pixels tall
   const write = (t, x, y, c, s = 1) => { for (const ch of t) { [...GLYPH[ch]].forEach((b, n) => b === "1" && r(c, x + n % wide(ch) * s, y + Math.floor(n / wide(ch)) * s, s, s)); x += (wide(ch) + 1) * s; } };
   const fir = (x, h) => {
@@ -32,14 +33,14 @@
   // A real logo, on a small signboard if it has a board colour. Its soft edges are what keep it readable at this size.
   const sign = (src, x, y, w, h, board, edge) => {
     if (board) { r(edge, x, y, w + 8, h + 5); r(board, x, y, w + 8, h + 4); }
-    const at = g.getTransform(), img = new Image();
+    const on = g, at = g.getTransform(), img = new Image();
     img.onload = () => {
       const [c, cg] = make(w, h);
       cg.imageSmoothingQuality = "high"; cg.drawImage(img, 0, 0, w, h);
       const px = cg.getImageData(0, 0, w, h);
       for (let i = 3; i < px.data.length; i += 4) px.data[i] = board ? (px.data[i] - 75) * 1.9 : (px.data[i] - 30) * 1.7; // Firmer edges, still a little soft
       cg.putImageData(px, 0, 0);
-      g.save(); g.setTransform(at); g.drawImage(c, x + 4, y + 2); g.restore();
+      on.save(); on.setTransform(at); on.drawImage(c, x + 4, y + 2); on.restore();
     };
     img.src = src;
   };
@@ -55,7 +56,7 @@
   const TALL = {
     F: "1111100010001110100010001000", U: "1001100110011001100110010110", L: "1000100010001000100010001111", T: "11111001000010000100001000010000100",
     I: "1111111", M: "10001110111010110101100011000110001", E: "1111100010001110100010001111", N: "1001110111011011101110011001", R: "1110100110011110101010011001",
-    S: "0111100010000110000100011110", H: "1001100110011111100110011001", P: "1110100110011110100010001000", C: "0110100110001000100010010110", O: "0110100110011001100110010110", " ": "00000000000000",
+    S: "0111100010000110000100011110", H: "1001100110011111100110011001", P: "1110100110011110100010001000", C: "0110100110001000100010010110", O: "0110100110011001100110010110", B: "1110100110011110100110011110", " ": "00000000000000",
   };
   const gate = (name, x) => {
     const top = G - 62, w = [...name].reduce((sum, ch) => sum + TALL[ch].length / 7 + 1, 5);
@@ -64,7 +65,7 @@
     let at = x + 6;
     for (const ch of name) { const n = TALL[ch].length / 7; [...TALL[ch]].forEach((b, i) => b === "1" && r("#ffffff", at + i % n, top + 3 + Math.floor(i / n), 1, 1)); at += n + 1; }
   };
-  gate("FULL TIME", 4); gate("INTERNSHIPS", 390); gate("SCHOOL", 826);
+  gate("FULL TIME", 4); gate("INTERNSHIPS", 390); gate("UBC", 826);
 
   g.translate(50, 0);
 
@@ -173,38 +174,85 @@
   r("#6b4c3a", 584, 101, 32, 4); for (let i = 0; i < 5; i++) { r("#4f8a5b", 585 + i * 6, 99, 5, 3); r(["#e8697f", "#f0c75e", "#ffffff"][i % 3], 587 + i * 6, 98, 2, 2); }
   g.translate(28, 0);
   fir(618, 44); lamp(636);
-  g.translate(470, 0);
 
-  // greenEats, the corner grocery
-  r("#8b5444", 252, 62, 96, 54); r("#774437", 340, 62, 8, 54); for (let y = 0; y < 18; y++) for (let x = 0; x < 12; x++) if (rnd() > .72) r("#9c6352", 253 + x * 7 + (y % 2) * 3, 63 + y * 3, 5, 2);
-  r("#5d3329", 250, 59, 100, 4); r("#17211b", 262, 65, 76, 11); write("GREEN", 280, 68, "#5fcf86"); write("EATS", 304, 68, "#ffffff");
-  r("#ffe6a8", 262, 88, 46, 20); r("#4a2f28", 316, 88, 18, 28); r("#ffdf9a", 319, 91, 12, 14);
-  ["#d2503f", "#e9a23b", "#7db356", "#e3d06a", "#b34a62"].forEach((c, i) => { r("#7a5a3a", 258 + i * 11, 108, 10, 8); r(c, 259 + i * 11, 105, 8, 4); r("#a98357", 258 + i * 11, 111, 10, 1); });
-  for (let i = 0; i < 3; i++) r("#8a6a45", 268 + i * 14, 95, 8, 1); for (let i = 0; i < 5; i++) r(["#d2503f", "#7db356", "#e9a23b"][i % 3], 266 + i * 8, 91, 4, 4);
-  for (let i = 0; i < 12; i++) { r(i % 2 ? "#eef2ee" : "#3f8f5f", 256 + i * 7, 79, 7, 7); r(i % 2 ? "#c9d2cd" : "#2f7049", 257 + i * 7, 86, 5, 2); }
-  fir(372, 34); lamp(396);
-
-  // The parking course
-  const car = (x, c, d) => { r(d, x, G - 8, 34, 6); r(c, x + 1, G - 10, 32, 4); r(c, x + 7, G - 16, 19, 7); r("#9fb6bf", x + 9, G - 15, 7, 5); r("#9fb6bf", x + 18, G - 15, 6, 5); r("#1b1f22", x + 5, G - 5, 6, 5); r("#1b1f22", x + 24, G - 5, 6, 5); r("#eef2ee", x + 13, G - 6, 8, 3); r("#444455", x + 14, G - 5, 6, 1); };
-  fir(424, 40); fir(440, 26); fir(566, 46); fir(550, 28);
-  r("#2a3237", 484, 70, 2, 46); r("#2a3237", 514, 70, 2, 46); r("#2a3237", 476, 45, 48, 27); // The back of the screen; what it shows is drawn live
-  for (let i = 0; i < 25; i++) r("#5d6b70", 424 + i * 6, G - 22, 1, 22); r("#5d6b70", 424, G - 22, 145, 1); r("#5d6b70", 424, G - 12, 145, 1);
-  car(438, "#a9473f", "#83342e"); car(532, "#4f7d9c", "#3a617b");
-  r("#dfe5e2", 416, G - 40, 2, 40); r("#2f5f9c", 410, G - 52, 14, 14); write("P", 414, G - 50, "#ffffff", 2);
-  lamp(574);
-
-  // The workshop with its door up, and Hedwig inside
-  r("#7f8b8c", 598, 54, 130, 62); for (let i = 0; i < 33; i++) r("#737f80", 598 + i * 4, 54, 1, 62); r("#535d5f", 594, 50, 138, 5); r("#657072", 720, 54, 8, 62);
-  r("#2b2622", 604, 64, 108, 52); r("#4f4437", 604, 64, 108, 44); r("#5b4f41", 604, 69, 108, 14); r("#9aa5a6", 604, 64, 108, 5); r("#838e8f", 604, 67, 108, 1); r("#3a332c", 604, 108, 108, 8);
-  r("#cfc7b4", 606, 113, 92, 1); // The line it follows
-  lamp(752);
-
-  // UBC's clock tower and library
+  // UBC starts with the library and its clock tower
+  g.setTransform(1, 0, 0, 1, 86, 0);
   r("#8f8a80", 782, 82, 104, 34); r("#a09b90", 782, 82, 104, 3); r("#6f6a62", 782, 85, 104, 1); for (let i = 0; i < 12; i++) r(rnd() > .4 ? "#ffdf9a" : "#5f7078", 788 + i * 8, 90, 5, 14); r("#7c776e", 782, 108, 104, 8);
   r("#b9b4a8", 812, 4, 22, 112); r("#cbc6ba", 812, 4, 5, 112); r("#9b968b", 829, 4, 5, 112); r("#5b574f", 819, 34, 3, 78); r("#5b574f", 825, 34, 2, 78); r("#a39e92", 810, 2, 26, 3);
   r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); r("#3a3834", 822, 15, 2, 6); r("#3a3834", 822, 20, 5, 2);
-  fir(774, 50); fir(902, 60); fir(920, 44); fir(936, 30);
+  g.setTransform(1, 0, 0, 1, 0, 0); // From here on, everything is placed by its spot on the whole street
+  fir(986, 52);
 
+  // The Nest: a tall glass hall under a zigzag timber roof, and a brown block standing on round columns
+  r("#ffd98f", 1048, 40, 64, 76); r("#fff1c9", 1048, 86, 64, 3); r("#edbb6d", 1048, 110, 64, 6);
+  for (let i = 0; i < 64; i++) for (let y = 44; y < 84; y++) if ((i * 2 + y) % 31 < 9) r("#e3d3a4", 1048 + i, y, 1, 1);
+  for (let i = 0; i < 64; i += 2) r("#f3dfae", 1048 + i, 44, 1, 66);
+  for (const y of [62, 84]) { r("#6f96a8", 1048, y, 64, 2); r("#4f7385", 1048, y + 2, 64, 1); }
+  for (let i = 0; i < 8; i++) { r("#b27338", 1048 + i * 9, 40, 2, 76); r("#d3954f", 1048 + i * 9, 40, 1, 76); }
+  for (let i = 0; i < 66; i++) { const h = Math.round(Math.abs(i % 13 - 6) * .95); r("#c67d3e", 1047 + i, 30 + h, 1, 12 - h); r("#8f5527", 1047 + i, 41, 1, 1); r("#f4f5f1", 1047 + i, 29 + h, 1, 1); if (i % 13 > 6) r("#a9662e", 1047 + i, 30 + h, 1, 11 - h); }
+  person(1062, 104, "#a8584a"); person(1078, 104, "#5a6f9c"); person(1097, 78, "#5f7d56"); person(1069, 56, "#6b5b8c");
+  r("#5b4740", 1002, 46, 46, 36); r("#75605a", 1002, 46, 46, 1); r("#46352f", 1002, 80, 46, 2);
+  for (let i = 0; i < 9; i++) for (const y of [51, 65]) r(rnd() > .45 ? "#a9d3d8" : "#ffe2a0", 1005 + i * 5, y, 2, 11);
+  r("#ffdf9a", 1008, 82, 40, 34); r("#fff1c9", 1008, 82, 40, 2); r("#edbb6d", 1008, 110, 40, 6); for (let i = 0; i < 5; i++) r("#59656b", 1008 + i * 10, 82, 1, 34);
+  for (const x of [1003, 1023, 1043]) { r("#b8b6ae", x, 82, 4, 34); r("#d2d0c8", x, 82, 1, 34); r("#8f8d85", x + 3, 82, 1, 34); }
+  r("#17305c", 1009, 87, 20, 9); write("NEST", 1011, 89, "#ffffff");
+  for (let i = 0; i < 8; i++) { const n = 27 - i * 3; r(i % 2 ? "#5d8a5b" : "#547f53", 1086 - n, 115 - i, n * 2, 1); }
+
+  // The square between them, with a bench around a glass skylight
+  for (let i = 0; i < 10; i++) { r("#9dbcc6", 1131 - i, 100 + i, i + 1, 1); r("#d3e4e9", 1132, 100 + i, i + 1, 1); } r("#5d6b70", 1131, 100, 1, 10);
+  r("#d2934c", 1118, 109, 28, 3); r("#a86f35", 1118, 112, 28, 1); r("#6b4c3a", 1121, 113, 3, 3); r("#6b4c3a", 1140, 113, 3, 3);
+
+  // The Life Building: a long dark roof, teal underneath, over concrete and glass. He goes in by the front door, and the front of the hall fades away.
+  const LIFE = 1152, HALL = 1262, FRONT = 1276, END = 1762, BACK = END - 11; // Where it starts, where the hall starts, its two doors and where it ends
+  const roof = (x, w) => { r("#2d3235", x, 35, w, 6); r("#59636a", x, 35, w, 1); };
+  const ribs = (x, w) => { for (let i = 0; i < w; i++) r(["#c1bcb0", "#aca79a", "#8f8a7e"][i % 3], x + i, 44, 1, 72); };
+  r("#23292c", LIFE, 44, END - LIFE, 72);
+  for (let x = LIFE + 1; x < END - 1; x += 11) { const on = rnd() > .5, w = Math.min(10, END - 1 - x); r(on ? "#ffdf9a" : "#7c97a4", x, 45, w, 13); r(on ? "#f0b965" : "#66818e", x, 55, w, 3); }
+  for (let x = HALL + 28; x < END - 30; x += 9) { const on = rnd() > .3; r(on ? "#f9d795" : "#6f8c98", x, 75, 8, 41); r(on ? "#ffecc4" : "#8aa6b1", x, 75, 8, 3); r(on ? "#dba765" : "#5d7985", x, 110, 8, 6); }
+  for (let x = LIFE + 17; x < HALL; x += 9) { r("#3d4e56", x, 75, 8, 41); r("#c99b5c", x, 104, 8, 12); r("#e9bd78", x, 104, 8, 2); }
+  for (const x of [LIFE, 1290, 1380, 1470, 1560, 1650]) ribs(x, x === LIFE ? 16 : 12);
+  person(1320, 108, "#a8584a"); person(1354, 108, "#5a6f9c"); person(1436, 108, "#5f7d56"); person(1530, 108, "#6b5b8c"); person(1604, 108, "#a8584a"); person(1690, 108, "#4a5f8c");
+  r("#aba699", LIFE, 58, END - LIFE, 15); r("#c8c3b6", LIFE, 58, END - LIFE, 1); r("#827d72", LIFE, 71, END - LIFE, 2); for (let i = 0; i < 700; i++) r(rnd() > .5 ? "#bdb8ab" : "#989386", LIFE + Math.floor(rnd() * (END - LIFE)), 59 + Math.floor(rnd() * 12), 1, 1);
+  for (let x = LIFE + 5; x < END; x += 15) { r("#d2cdc0", x, 58, 3, 5); r("#77726a", x, 63, 3, 2); }
+  roof(LIFE - 7, END - LIFE + 14); r("#1f9490", LIFE - 5, 41, END - LIFE + 10, 3); r("#156b6a", LIFE - 5, 43, END - LIFE + 10, 1);
+  write("UBC", 1173, 77, "#ffffff", 3); write("LIFE", 1214, 77, "#ffffff", 3);
+  r("#1c7f8c", LIFE + 2, 77, 5, 17); r("#f0b04a", LIFE + 3, 80, 3, 3); r("#e8743b", LIFE + 9, 77, 5, 17); r("#2f3f7a", LIFE + 10, 86, 3, 4);
+  for (const [x, w] of [[FRONT - 12, 25], [BACK - 9, 19]]) { r("#1a1f22", x, 73, w, 43); r("#ffe2a3", x + 1, 77, w - 2, 39); r("#fff3d0", x + 1, 77, w - 2, 3); r("#dba765", x + 1, 111, w - 2, 5); r("#1a1f22", x + (w - 1) / 2, 77, 1, 39); r("#1f9490", x + 1, 74, w - 2, 2); }
+  fir(1784, 42); fir(1801, 28);
+
+  // Inside: timber walls, teal panels and yellow steel braces, with the school projects set out along the hall
+  const [hall, hg] = make(END - HALL, G - 35);
+  g = hg; g.translate(-HALL, -35);
+  r("#e4d3b3", HALL, 41, END - HALL, 75); for (let x = HALL + 9; x < END; x += 11) r("#d4c19e", x, 47, 1, 69);
+  roof(HALL, END - HALL); r("#7c878b", HALL, 41, END - HALL, 6); r("#a9b3b5", HALL, 42, END - HALL, 2); r("#5f6a6e", HALL, 46, END - HALL, 1);
+  for (let x = HALL + 10; x < END - 20; x += 38) { r("#5f6a6e", x + 4, 47, 1, 2); r("#5f6a6e", x + 19, 47, 1, 2); r("#ffffff", x, 49, 24, 2); }
+  for (const [x, w] of [[1396, 24], [1574, 26], [1736, 24]]) { r("#2f9c9a", x, 53, w, 60); r("#27827f", x, 53, w, 9); }
+  r("#8f8875", HALL, 113, END - HALL, 3);
+  const brace = (x, way) => { for (let y = 47; y < 113; y++) { const at = x + (way > 0 ? 0 : 16) + way * Math.round((y - 47) / 66 * 13); r("#f2cf1d", at, y, 3, 1); r("#c9a60c", at + 2, y, 1, 1); } r("#f2cf1d", x + (way > 0 ? 15 : -1), 47, 4, 69); r("#c9a60c", x + (way > 0 ? 18 : 2), 47, 1, 69); };
+  brace(1267, -1); brace(1398, 1); brace(1578, -1);
+  r("#2d3235", HALL, 41, 2, 75); r("#2d3235", END - 2, 41, 2, 75);
+  r("#5f6a6e", 1318, 51, 1, 3); r("#5f6a6e", 1369, 51, 1, 3); r("#12305f", 1311, 53, 66, 10); r("#f2cf1d", 1311, 62, 66, 1); write("SCHOOL PROJECTS", 1314, 55, "#ffffff");
+
+  // greenEats, as a grocery stall
+  g.translate(1044, 0);
+  r("#6b4c3a", 254, 66, 3, 50); r("#6b4c3a", 341, 66, 3, 50); r("#17211b", 262, 66, 76, 10); write("GREEN", 280, 68, "#5fcf86"); write("EATS", 304, 68, "#ffffff");
+  r("#fff0c8", 257, 87, 54, 21); r("#5d3329", 314, 87, 22, 29); r("#4a2f28", 316, 88, 18, 28); r("#ffdf9a", 319, 91, 12, 14);
+  ["#d2503f", "#e9a23b", "#7db356", "#e3d06a", "#b34a62"].forEach((c, i) => { r("#7a5a3a", 258 + i * 11, 108, 10, 8); r(c, 259 + i * 11, 105, 8, 4); r("#a98357", 258 + i * 11, 111, 10, 1); });
+  for (let i = 0; i < 3; i++) r("#8a6a45", 268 + i * 14, 95, 8, 1); for (let i = 0; i < 5; i++) r(["#d2503f", "#7db356", "#e9a23b"][i % 3], 266 + i * 8, 91, 4, 4);
+  for (let i = 0; i < 13; i++) { r(i % 2 ? "#eef2ee" : "#3f8f5f", 254 + i * 7, 78, 7, 7); r(i % 2 ? "#c9d2cd" : "#2f7049", 255 + i * 7, 85, 5, 2); }
+
+  // The parking course
+  g.translate(-38, 0);
+  const car = (x, c, d) => { r(d, x, G - 8, 34, 6); r(c, x + 1, G - 10, 32, 4); r(c, x + 7, G - 16, 19, 7); r("#9fb6bf", x + 9, G - 15, 7, 5); r("#9fb6bf", x + 18, G - 15, 6, 5); r("#1b1f22", x + 5, G - 5, 6, 5); r("#1b1f22", x + 24, G - 5, 6, 5); r("#eef2ee", x + 13, G - 6, 8, 3); r("#444455", x + 14, G - 5, 6, 1); };
+  r("#2a3237", 484, 70, 2, 46); r("#2a3237", 514, 70, 2, 46); r("#2a3237", 476, 45, 48, 27); // The back of the screen; what it shows is drawn live
+  for (let i = 0; i < 25; i++) r("#5d6b70", 424 + i * 6, G - 22, 1, 22); r("#5d6b70", 424, G - 22, 145, 1); r("#5d6b70", 424, G - 12, 145, 1);
+  car(438, "#a9473f", "#83342e"); car(532, "#4f7d9c", "#3a617b");
+  r("#59656b", 416, G - 40, 2, 40); r("#2f5f9c", 410, G - 52, 14, 14); write("P", 414, G - 50, "#ffffff", 2);
+
+  // The workshop, where Hedwig works
+  r("#8a6a48", 602, 62, 112, 54); r("#4f4437", 604, 64, 108, 44); r("#5b4f41", 604, 69, 108, 14); r("#6d5a45", 604, 64, 108, 3); r("#3a332c", 604, 108, 108, 8);
+  r("#cfc7b4", 606, 113, 104, 1); // The line it follows
+  g = wg;
   // The Magdalena Bay tour poster on the bedroom wall, 17 by 23 but drawn with finer pixels
   const poster = new Image();
   poster.src = "images/poster.png";
@@ -251,8 +299,8 @@
     b("#c3cdd3", 63, 32, 11, 9); b("#ffffff", 64, 32, 10, 8);
   }
 
-  // The greenEats team comes out of the shop door and lines up beside him
-  const DOOR = 965, SPOT = 914;
+  // The greenEats team comes out of the door behind the stall and lines up beside him
+  const DOOR = 1369, SPOT = 1318;
   const mates = TEAM.mates.map((art, i) => ({ art, spot: SPOT + 17 * (i + 1), x: DOOR, out: 0, wait: i * 14, step: 0 }));
   let posed = false; // True once everyone is in place
 
@@ -349,9 +397,9 @@
     group(el.dataset.group).append(stop.button);
     const img = el.querySelector("img[data-snap]");
     if (img) {
-      const [x, y] = img.dataset.snap.split(",");
-      const [c, cg] = make(44, 44);
-      cg.fillStyle = "#97abb3"; cg.fillRect(0, 0, 44, 44); cg.drawImage(world, -x, -y);
+      const [x, y, n = 44] = img.dataset.snap.split(",").map(Number);
+      const [c, cg] = make(n, n);
+      cg.fillStyle = "#97abb3"; cg.fillRect(0, 0, n, n); cg.drawImage(world, -x, -y);
       img.src = c.toDataURL();
     }
     return stop;
@@ -369,20 +417,23 @@
 
   /* ---------- Walking ---------- */
 
-  const view = document.getElementById("view"), v = view.getContext("2d"), box = view.parentElement;
+  const view = document.getElementById("view"), box = view.parentElement;
+  const page = view.getContext("2d"), [sheet, sg] = make(1, 1); // The sheet is for things that fade in and out together
+  let v = page; // Whichever of the two is being drawn on
   const FINE = 3; // Canvas pixels to each street pixel, so the poster can have more detail
   let scale = 3, across = 0;
   function fit() {
     box.style.height = "";
     scale = Math.max(2, Math.round(box.clientHeight / H));
     across = Math.min(W, Math.ceil(box.clientWidth / scale)); view.width = across * FINE; view.height = H * FINE;
-    v.scale(FINE, FINE); v.imageSmoothingEnabled = false;
+    sheet.width = view.width; sheet.height = view.height;
+    for (const c of [page, sg]) { c.scale(FINE, FINE); c.imageSmoothingEnabled = false; }
     view.style.width = across * scale + "px"; view.style.height = box.style.height = H * scale + "px";
   }
   addEventListener("resize", fit);
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
-  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0 };
+  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0 };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The camera follows the sprite, then slides over to fit the whole section in once it stops.
@@ -460,10 +511,10 @@
   /* ---------- The parking robot ---------- */
 
   // It drives up and down the road, reads the plates, brakes at the crossing for him, then curves around
-  const CARS = [{ x: 1095, plate: "UBC 353", c: "#a9473f" }, { x: 1189, plate: "MAX 100", c: "#4f7d9c" }], CROSS = 1140;
-  const bot = { x: still ? CROSS - 46 : 1076, way: 1, dir: 1, v: 0, wait: 0, pass: false, brake: still, aside: 0, sees: false, reads: null };
+  const CARS = [{ x: 1461, plate: "UBC 353", c: "#a9473f" }, { x: 1555, plate: "MAX 100", c: "#4f7d9c" }], CROSS = 1506;
+  const bot = { x: still ? CROSS - 46 : 1442, way: 1, dir: 1, v: 0, wait: 0, pass: false, brake: still, aside: 0, sees: false, reads: null };
   function moveBot(dt) {
-    const gap = me.x - bot.x, ahead = gap * bot.dir, there = me.x > 1030 && me.x < 1250;
+    const gap = me.x - bot.x, ahead = gap * bot.dir, there = me.x > 1396 && me.x < 1616;
     if (ahead < -20 || ahead > 64) bot.pass = false;
     bot.sees = there && ahead > 0 && ahead < 64;
     bot.reads = bot.sees ? null : CARS.find((car) => (car.x - bot.x) * bot.dir > 10 && (car.x - bot.x) * bot.dir < 44) || null;
@@ -471,7 +522,7 @@
     bot.brake = there && !bot.pass && ahead > -6 && ahead < 55;
     bot.wait = bot.brake && !me.step ? bot.wait + dt : 0;
     if (bot.wait > 170) bot.pass = true;
-    if (bot.x > 1212) bot.way = -1; else if (bot.x < 1068) bot.way = 1;
+    if (bot.x > 1566) bot.way = -1; else if (bot.x < 1434) bot.way = 1;
     bot.v += ((bot.brake ? 0 : bot.way * .65) - bot.v) * Math.min(1, .06 * dt); // Eases off, stops and pulls away gently
     bot.x += bot.v * dt;
     if (Math.abs(bot.v) > .05) bot.dir = Math.sign(bot.v);
@@ -516,8 +567,8 @@
   const LAYERS = [4, 5, 3].map((n, i) => Array.from({ length: n }, (_, k) => [32 + i * 14, 15 + Math.round((k - (n - 1) / 2) * 5)]));
   function drawScreen(cam, t) { // The camera picture, the neural network and its answer
     const x = 2, y = 2, found = bot.sees || bot.reads, beat = found && !still ? Math.floor(t / 220) % 5 : -1;
-    if (1110 - cam > across || 1170 - cam < 0) return;
-    v.save(); v.translate(1140 - cam - 74 / 3, 43); v.scale(SMALL, SMALL);
+    if (CROSS - 30 - cam > across || CROSS + 30 - cam < 0) return;
+    v.save(); v.translate(CROSS - cam - 74 / 3, 43); v.scale(SMALL, SMALL);
     dot("#2a3237", 0, 0, 74, 44); dot("#0f1d24", x, y, 70, 40);
     dot("#6f888b", x + 3, y + 4, 22, 22); dot("#4a565b", x + 3, y + 20, 22, 6);
     if (bot.sees) v.drawImage(REST, 1, 0, 22, 22, x + 3, y + 4, 22, 22);
@@ -538,9 +589,9 @@
   /* ---------- Hedwig ---------- */
 
   // It drives to each Infinity Stone, picks it up with the arm on its mast, and brings it back to the glove
-  const GLOVE = { x: 1330, y: 90 }, DOCK = 1313, TOP = 85, REACH = 14;
+  const GLOVE = { x: 1696, y: 90 }, DOCK = 1679, TOP = 85, REACH = 14;
   const STONES = [["#b35cff", 4, 6, 3], ["#4a8dff", 7, 6, 0], ["#ff4b4b", 10, 6, 5], ["#ff9a3d", 13, 6, 1], ["#3fdc82", 1, 9, 4], ["#ffe14a", 8, 10, 2]]
-    .map(([c, x, y, place]) => ({ c, from: [1247 + place * 10, 91 + (place % 2) * 6], to: [GLOVE.x + x, GLOVE.y + y] }));
+    .map(([c, x, y, place]) => ({ c, from: [1613 + place * 10, 91 + (place % 2) * 6], to: [GLOVE.x + x, GLOVE.y + y] }));
   const GOLD = { y: "#ffe08a", G: "#e0a93a", g: "#a8741f", d: "#6b4a16" };
   const [glove, gg] = make(17, 21);
   [
@@ -551,7 +602,7 @@
   // n stones are in the glove. Each trip is six steps: drive out, lower, lift, drive back, lower, lift
   const arm = { n: still ? 6 : 0, step: 0, t: 0, snap: 0, at: [DOCK, 0, TOP], was: [DOCK, 0, TOP] }; // at: where it stands, how far the arm reaches, how high the claw is
   function moveArm(dt) {
-    if (still || Math.abs(me.x - 1360) > 125) return;
+    if (still || Math.abs(me.x - 1726) > 125) return;
     if (arm.n === 6 && arm.step === 0) { // All six are in: a moment of glory, a snap, and they are back where they started
       arm.snap += dt;
       if (arm.snap > 210) { arm.n = 0; arm.snap = 0; }
@@ -568,7 +619,7 @@
     arm.step = (arm.step + 1) % 6; arm.t = 0; arm.was = goal;
   }
   function drawHedwig(cam) {
-    if (1234 - cam > across || 1374 - cam < 0) return;
+    if (1600 - cam > across || 1740 - cam < 0) return;
     const X = -cam, glory = arm.n === 6 && arm.step === 0 && !still ? arm.snap : 0, held = arm.step > 1 && arm.step < 5;
     const gem = (c, x, y, n) => { dot(c, x, y, n, n); dot("#ffffff", x, y, 1, 1); };
     STONES.forEach((s, i) => { // Each stone waits on its own stand
@@ -598,7 +649,7 @@
     for (let i = 0; i < 6; i++) dot("#4d3823", m - 10 + i * 4, 109.3, 2, SMALL);
     const turn = Math.floor(arm.at[0] / 2) % 2; // Wheels
     for (const w of [m - 8, m + 4]) { dot("#1b1f22", w, 110, 5, 4); dot("#7d888b", w + 1 + turn * 2, 111 + turn, 1, 1); }
-    if (glory > 170) { v.globalAlpha = Math.max(0, 1 - Math.abs(glory - 195) / 25) * .75; dot("#fff6dc", 1244 + X, 69, 108, 47); v.globalAlpha = 1; } // Snap
+    if (glory > 170) { v.globalAlpha = Math.max(0, 1 - Math.abs(glory - 195) / 25) * .75; dot("#fff6dc", 1610 + X, 69, 108, 47); v.globalAlpha = 1; } // Snap
   }
   function dive() {
     if (me.dive) return;
@@ -638,7 +689,9 @@
     if (knock && me.door === 1 && me.up === 1) { me.inside = true; me.to = BED; }
     me.room = ease(me.room, me.inside, .07);
     me.sit = me.inside && resting && me.room === 1 && Math.abs(me.x - BED) <= 1 ? ease(me.sit, true, .05) : 0; // Hop into bed and get to work
-    if (me.x > 892 && me.x < 1000 && !me.step && !push) { // Outside greenEats: stop for the team photo
+    me.hall = ease(me.hall, me.x > FRONT && me.x < BACK, .06); // The Life Building opens up around him
+    me.gate = ease(me.gate, Math.min(Math.abs(me.x - FRONT), Math.abs(me.x - BACK)) < 30, .1);
+    if (me.x > SPOT - 22 && me.x < SPOT + 82 && !me.step && !push) { // At greenEats: stop for the team photo
       if (Math.abs(me.x - SPOT) > 1) me.to = SPOT;
       else me.here += dt;
     } else me.here = 0;
@@ -650,6 +703,14 @@
     return true;
   }
 
+  // Things inside the Life Building only show when he is in there, and fade with its walls
+  function inHall(draw) {
+    if (!me.hall) return;
+    if (me.hall === 1) return draw();
+    v = sg; v.clearRect(0, 0, across, H); draw(); v = page;
+    v.globalAlpha = me.hall; v.drawImage(sheet, 0, 0, across, H); v.globalAlpha = 1;
+  }
+
   let last = 0;
   function frame(t) {
     const dt = Math.min(3, (t - last) / 16.7 || 1); last = t;
@@ -659,7 +720,6 @@
     feel(cam + w / 2, dt);
     drawSky(cam, w, t);
     v.drawImage(world, -cam, 0);
-    drawScreen(cam, t); drawHedwig(cam);
     if (me.door && me.room < 1) { // The open door, hinged on the left
       const x = HOME + 5 - cam, leaf = Math.max(4, Math.round(24 * (1 - me.door)));
       v.fillStyle = "#d9c3a0"; v.fillRect(x, 78, 24, 38); v.fillStyle = "#ffe6b0"; v.fillRect(x, 78, 24, 3); v.fillStyle = "#b58a5e"; v.fillRect(x, 110, 24, 6);
@@ -668,8 +728,21 @@
     }
     if (me.room) { v.globalAlpha = me.room; v.drawImage(room, HOME - cam, 62); if (poster.complete && poster.naturalWidth) v.drawImage(poster, HOME + 4 - cam, 66, 17, 23); v.globalAlpha = 1; }
 
+    if (me.gate && me.hall < 1) for (const [x, n] of [[FRONT - 11, 23], [BACK - 8, 17]]) { // Sliding doors
+      if (Math.abs(me.x - x - n / 2) > 60) continue;
+      const leaf = Math.round((n / 2 - 1) * (1 - me.gate * .8));
+      dot("#fff6df", x - cam, 77, n, 39); dot("#8f8875", x - cam, 113, n, 3);
+      for (const at of [x, x + n - leaf]) { dot("#d9c391", at - cam, 77, leaf, 39); dot("#1a1f22", (at === x ? x + leaf - 1 : at) - cam, 77, 1, 39); }
+    }
+    inHall(() => { v.drawImage(hall, HALL - cam, 35); drawScreen(cam, t); drawHedwig(cam); });
+
     drawGround(cam, w, t);
-    drawCrossing(cam);
+    inHall(() => {
+      dot("#596065", HALL - cam, G, END - HALL, H - G); dot("#a4aaab", HALL - cam, G, END - HALL, 1); dot("#4d5458", HALL - cam, G + 7, END - HALL, 1);
+      for (let x = HALL + 24; x < END; x += 48) { dot("#666e73", x - cam, G + 1, 20, 6); dot("#636a6f", x - cam - 4, G + 12, 28, 2); }
+      dot("#2d3235", HALL - cam, G, 2, H - G); dot("#2d3235", END - 2 - cam, G, 2, H - G);
+      drawCrossing(cam);
+    });
 
     // The water and the pier
     const sea = PIER - cam;
@@ -682,11 +755,11 @@
 
     v.save();
     if (me.dive) { v.beginPath(); v.rect(0, 0, w, G + 16); v.clip(); }
-    drawTeam(cam, t);
+    inHall(() => drawTeam(cam, t));
     drawMe(cam, t);
-    drawBot(cam);
+    inHall(() => drawBot(cam));
     v.restore();
-    if (!me.dive) drawSpots(cam);
+    if (!me.dive) inHall(() => drawSpots(cam));
 
     const snow = air.to > air.van, fall = only(snow ? air.to : air.van); // It clears up before it turns from rain to snow
     for (const d of drops) {
@@ -698,8 +771,7 @@
       if (d[3] >= fall * 1.4) continue; // Thins out drop by drop
       const x = d[0] + cam - HOME;
       if (me.room > .5 && x > 0 && x < ROOM && d[1] > 58 && d[1] < G) continue; // It is dry indoors
-      if (x > 1244 - HOME && x < 1352 - HOME && d[1] > 62 && d[1] < G) continue; // In the workshop
-      if (me.here && x > 900 - HOME && x < 984 - HOME && d[1] > 80 && d[1] < G + 6) continue; // And under the awning
+      if (me.hall > .5 && x > HALL - HOME && x < END - HOME && d[1] > 32) continue; // In the hall too
       if (snow) dot(`rgba(255,255,255,${.92 * fall})`, Math.round(d[0] * 3) / 3, Math.round(d[1] * 3) / 3, size, size);
       else dot(`rgba(232,240,242,${.5 * fall})`, Math.round(d[0]), Math.round(d[1]), 1, 4);
     }
