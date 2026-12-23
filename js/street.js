@@ -29,15 +29,15 @@
   };
   const pane = (x, y, on, w = 8, h = 7) => { r(on ? "#ffdf9a" : "#7f97a8", x, y, w, h); r(on ? "#f0b965" : "#6b8394", x, y + h - 2, w, 2); };
 
-  // A real logo on a small signboard. Its soft edges are what keep it readable at this size.
+  // A real logo, on a small signboard if it has a board colour. Its soft edges are what keep it readable at this size.
   const sign = (src, x, y, w, h, board, edge) => {
-    r(edge, x, y, w + 8, h + 5); r(board, x, y, w + 8, h + 4);
+    if (board) { r(edge, x, y, w + 8, h + 5); r(board, x, y, w + 8, h + 4); }
     const at = g.getTransform(), img = new Image();
     img.onload = () => {
       const [c, cg] = make(w, h);
-      cg.drawImage(img, 0, 0, w, h);
+      cg.imageSmoothingQuality = "high"; cg.drawImage(img, 0, 0, w, h);
       const px = cg.getImageData(0, 0, w, h);
-      for (let i = 3; i < px.data.length; i += 4) px.data[i] = (px.data[i] - 75) * 1.9; // Firmer edges, still a little soft
+      for (let i = 3; i < px.data.length; i += 4) px.data[i] = board ? (px.data[i] - 75) * 1.9 : (px.data[i] - 30) * 1.7; // Firmer edges, still a little soft
       cg.putImageData(px, 0, 0);
       g.save(); g.setTransform(at); g.drawImage(c, x + 4, y + 2); g.restore();
     };
@@ -139,20 +139,31 @@
   r("#c3c9c8", 299, 2, 1, 14); r("#c3c9c8", 298, 14, 4, 18); r("#d0453b", 299, 2, 1, 3);
   r("#d9dddb", 293, 30, 14, 3); r("#5d6a70", 290, 33, 20, 3); r("#ffdf9a", 291, 34, 18, 1); r("#d9dddb", 289, 36, 22, 3); r("#a7aeae", 291, 39, 18, 2); r("#858d8e", 294, 41, 12, 2);
   r("#6b5a56", 332, 48, 82, 68); r("#7d6a65", 332, 48, 4, 68); r("#574843", 406, 48, 8, 68); r("#453835", 330, 45, 86, 4);
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { pane(341 + x * 11, 55 + y * 12, rnd() > .35, 7, 8); r("#8e7a74", 340 + x * 11, 63 + y * 12, 9, 1); }
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const on = rnd() > .35; if (y === 2 && (x === 2 || x === 3)) continue; pane(341 + x * 11, 52 + y * 12, on, 7, 8); r("#8e7a74", 340 + x * 11, 60 + y * 12, 9, 1); }
   r("#453835", 359, 37, 2, 8); r("#453835", 385, 37, 2, 8); sign("images/stripe.svg", 353, 20, 31, 13, "#635bff", "#4a43cf");
-  r("#453835", 350, 95, 46, 3); r("#ffe9b8", 356, 98, 34, 18); r("#6b5a56", 372, 98, 2, 18); r("#d59c56", 356, 113, 34, 3);
+  // The office was inside a Hudson's Bay building, so the B from its old logo and its blanket stripes are over the door
+  sign("images/the-bay.png", 358, 72, 22, 20);
+  r("#f3e9d2", 350, 95, 46, 4); r("#cfc3a8", 350, 98, 46, 1);
+  ["#2f7a4f", "#c8372d", "#e9b93a", "#2f3f7a"].forEach((c, i) => r(c, 363 + i * 6, 95, 3, 4));
+  r("#ffe9b8", 356, 99, 34, 17); r("#6b5a56", 372, 98, 2, 18); r("#d59c56", 356, 113, 34, 3);
   r("#c23a32", 258, 94, 66, 18); r("#93291f", 258, 107, 66, 5); r("#eef2ee", 258, 104, 66, 2); r("#93291f", 260, 91, 62, 3); r("#2a3237", 290, 84, 1, 7); r("#2a3237", 284, 83, 13, 1);
   for (let i = 0; i < 6; i++) r("#ffe6a8", 262 + i * 10, 96, 7, 6); r("#ffe9b8", 321, 106, 3, 2); r("#1b1f22", 266, 112, 10, 4); r("#1b1f22", 306, 112, 10, 4);
   fir(432, 48); fir(448, 34);
 
-  // Visier, with its windows lit as a bar chart
-  r("#3f6468", 474, 28, 108, 88); r("#4f7a7e", 474, 28, 4, 88); r("#325154", 573, 28, 9, 88); r("#2a4447", 472, 25, 112, 4);
-  [2, 3, 3, 5, 4, 6, 5, 6].forEach((bar, x) => { for (let y = 0; y < 6; y++) pane(483 + x * 11, 35 + y * 10, 6 - y <= bar, 9, 8); });
-  r("#2a4447", 488, 97, 80, 3); r("#ffe9b8", 508, 100, 40, 16); r("#3f6468", 527, 100, 2, 16); r("#d59c56", 508, 113, 40, 3); r("#5a7d4c", 512, 107, 5, 6);
-  sign("images/visier.svg", 503, 11, 40, 9, "#fdf8f3", "#c9c2ba");
-  fir(600, 54); fir(616, 38); lamp(632);
-
+  // Visier was done from home, so its sign is on the roof. He opens the door, and the front fades away once he is in.
+  fir(484, 40);
+  g.translate(-28, 0);
+  fir(541, 62);
+  r("#2a3237", 574, 32, 2, 10); r("#2a3237", 598, 32, 2, 10); sign("images/visier.svg", 563, 20, 40, 9, "#fdf8f3", "#c9c2ba");
+  for (let i = 0; i < 20; i++) { r(i % 4 ? "#4a5560" : "#3d4751", 566 - i * 1.3, 41 + i, 42 + i * 2.6, 1); }
+  r("#8b5444", 611, 38, 7, 15); r("#a86a57", 611, 38, 2, 15); r("#5d3329", 610, 37, 9, 2);
+  r("#2f3840", 542, 60, 90, 2); r("#7f9bab", 546, 62, 82, 54); for (let y = 65; y < G; y += 4) r("#718c9c", 546, y, 82, 1);
+  r("#eef2ee", 546, 62, 2, 54); r("#eef2ee", 626, 62, 2, 54);
+  r("#eef2ee", 549, 76, 28, 40); r("#b5483c", 551, 78, 24, 38); r("#923629", 554, 97, 18, 16); r("#ffdf9a", 554, 81, 18, 12); r("#923629", 562, 81, 2, 12); r("#f0c75e", 571, 96, 2, 2);
+  r("#eef2ee", 582, 74, 36, 26); r("#ffdf9a", 584, 76, 32, 22); r("#d8e2e6", 584, 76, 7, 22); r("#d8e2e6", 609, 76, 7, 22); r("#eef2ee", 599, 76, 2, 22); r("#ffffff", 580, 99, 40, 2);
+  r("#6b4c3a", 584, 101, 32, 4); for (let i = 0; i < 5; i++) { r("#4f8a5b", 585 + i * 6, 99, 5, 3); r(["#e8697f", "#f0c75e", "#ffffff"][i % 3], 587 + i * 6, 98, 2, 2); }
+  g.translate(28, 0);
+  fir(618, 44); lamp(636);
   g.translate(470, 0);
 
   // greenEats, the corner grocery
@@ -187,6 +198,55 @@
   r("#b9b4a8", 812, 4, 22, 112); r("#cbc6ba", 812, 4, 5, 112); r("#9b968b", 829, 4, 5, 112); r("#5b574f", 819, 34, 3, 78); r("#5b574f", 825, 34, 2, 78); r("#a39e92", 810, 2, 26, 3);
   r("#3a3834", 815, 12, 16, 16); r("#f6efd8", 816, 13, 14, 14); r("#3a3834", 822, 15, 2, 6); r("#3a3834", 822, 20, 5, 2);
   fir(774, 50); fir(902, 60); fir(920, 44); fir(936, 30);
+
+  // The bedroom behind the front of the house
+  const HOME = 688, ROOM = 82, STEP = 705, BED = 740; // The house and its width, its front door, and where he sits
+  const [room, rg] = make(ROOM, G - 62);
+  {
+    const b = (c, x, y, w, h) => { rg.fillStyle = c; rg.fillRect(x, y, w, h); };
+    b("#eef2ee", 0, 0, ROOM, 54); b("#d9c3a0", 2, 1, 78, 48); b("#e6d3b3", 2, 1, 78, 2); for (let x = 8; x < 80; x += 8) b("#d2ba95", x, 3, 1, 44); b("#f1e6d0", 2, 46, 78, 2);
+    b("#b58a5e", 2, 48, 78, 6); for (let x = 9; x < 80; x += 13) b("#9c744b", x, 48, 1, 6);
+    // Window, with the rain outside
+    b("#ffffff", 21, 8, 20, 20); b("#8fa9b5", 23, 10, 16, 16); b("#6f888b", 23, 20, 16, 6); b("#2f5146", 28, 15, 3, 11); b("#2f5146", 26, 19, 7, 7); b("#c9d8dd", 34, 12, 1, 3); b("#c9d8dd", 25, 13, 1, 3); b("#c9d8dd", 37, 18, 1, 3); b("#ffffff", 30, 10, 1, 16);
+    b("#b9574a", 18, 7, 5, 24); b("#b9574a", 39, 7, 5, 24); b("#9a4439", 21, 7, 1, 24); b("#9a4439", 41, 7, 1, 24); b("#6b4c3a", 16, 6, 30, 1);
+    // A mask on its hook by the door
+    b("#6b4c3a", 8, 11, 3, 1); b("#dfeaf0", 7, 12, 1, 3); b("#dfeaf0", 11, 12, 1, 3); b("#9fd0e4", 7, 15, 5, 4); b("#7db6cf", 7, 17, 5, 1);
+    // The graduation Pikachu plush: black gown with red trim and a diploma
+    const plush = { K: "#22222a", k: "#474955", r: "#d8303a", Y: "#ffd944", o: "#dda325", R: "#e8503f", n: "#5a3a22", W: "#ffffff", d: "#b9bfc6" };
+    [
+      "KK...............KK",
+      "KYY...KKKKKKK...YYK",
+      ".YYYKKKKKkKKKKKYYY.",
+      "..YYYKKKKKKKKrYYY..",
+      "...YYrrrrrrrrrYY...",
+      "...YYYYYYYYYYrYY...",
+      "..YYYYYYYYYYYYYYY..",
+      "..YYYKWYYYYYKWYYY..",
+      "..YYYKKYYnYYKKYYY..",
+      "..RRYKKYYYYYKKYRR..",
+      "..RRYYYYnnnYYYYRR..",
+      "...oYYYYYYYYYYYo...",
+      "WW..KKWWWWWWWKK....",
+      "dWW.rrKKWWWKKrrr...",
+      ".dWKKrrKKWKKrrKKK..",
+      "..YYKKKrrKrrKKKYYK.",
+      "..YYKKKKKKKKKKKYYK.",
+      "...KKKKKKKKKKKKKKK.",
+      "...KKKKKKKKKKKKKKK.",
+      "...rrrrrrrrrrrrrrr.",
+      "....YYYY...YYYY....",
+    ].forEach((row, y) => [...row].forEach((ch, x) => plush[ch] && b(plush[ch], 6 + x, 30 + y, 1, 1)));
+    // A string of lights over the bed
+    for (let i = 0; i < 8; i++) { const y = 5 + [0, 1, 2, 2, 2, 2, 1, 0][i]; b("#7a6a55", 46 + i * 4, y, 4, 1); b(["#ffd36b", "#ff8fa0", "#8fe0c0"][i % 3], 47 + i * 4, y + 1, 2, 2); }
+    // The bed
+    b("#6b4427", 74, 26, 4, 25); b("#855836", 74, 26, 1, 25); b("#6b4427", 30, 37, 3, 14); b("#6b4427", 32, 47, 44, 3); b("#f4f1ea", 33, 40, 41, 7); b("#d9d4c8", 33, 46, 41, 1);
+    b("#c3cdd3", 63, 32, 11, 9); b("#ffffff", 64, 32, 10, 8);
+  }
+
+  // The greenEats team comes out of the shop door and lines up beside him
+  const DOOR = 965, SPOT = 914;
+  const mates = TEAM.mates.map((art, i) => ({ art, spot: SPOT + 17 * (i + 1), x: DOOR, out: 0, wait: i * 14, step: 0 }));
+  let posed = false; // True once everyone is in place
 
   // Hills behind, which move at half speed
   const [hills, hg] = make(W, G);
@@ -244,7 +304,7 @@
   addEventListener("resize", fit);
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
-  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0 };
+  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0 };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The camera follows the sprite, then slides over to fit the whole section in once it stops
@@ -267,15 +327,47 @@
   function drawMe(cam, t) {
     v.save();
     v.translate(Math.round(me.x - cam), Math.round(G - 24 + me.y));
-    if (me.dir < 0) v.scale(-1, 1);
+    if (me.dir < 0 && me.sit < 1 && !posed) v.scale(-1, 1);
     if (me.dive) v.drawImage(KICK, -12, 0);
-    else {
+    else if (me.sit >= 1) { // In bed, with the laptop on his knees
+      const type = still ? 0 : Math.floor(t / 170) % 2;
+      v.drawImage(Math.floor(t / 150) % 26 === 0 ? BLINK : REST, 0, 0, 24, 26, -12, 0, 24, 26);
+      const b = (c, x, y, w, h) => { v.fillStyle = c; v.fillRect(x, y, w, h); };
+      b("#4a6fa5", -21, 24, 32, 7); b("#5f86bd", -21, 24, 32, 2); b("#3b5a89", -21, 30, 32, 2); b("#5f86bd", -14, 23, 20, 1);
+      b("#f8c9a0", -8 + type, 22, 3, 2); b("#f8c9a0", 6 - type, 22, 3, 2);
+      b("#8f999e", -7, 16, 14, 9); b("#c9d1d4", -6, 16, 12, 8); b("#ffffff", -1, 19, 2, 2);
+    } else if (posed) { // Everyone holds still for the photo
+      v.drawImage(REST, 0, 0, 24, 20, -12, 0, 24, 20);
+      v.drawImage(TEAM.me.pose, -16, 15);
+    } else {
       const walking = me.step > 0, foot = Math.floor(me.step / 5) % 2, img = Math.floor(t / 150) % 26 === 0 ? BLINK : REST;
       v.drawImage(img, 0, 0, 24, 26, -12, walking && foot ? -1 : 0, 24, 26);
       v.drawImage(img, 0, 26, 11, 3, -12, 26 - (walking && foot ? 2 : 0), 11, 3);
       v.drawImage(img, 11, 26, 13, 3, -1, 26 - (walking && !foot ? 2 : 0), 13, 3);
     }
     v.restore();
+  }
+
+  function moveTeam(dt) {
+    const come = me.here > 0;
+    mates.forEach((mate) => {
+      const called = me.here > mate.wait, gap = (called ? mate.spot : DOOR) - mate.x;
+      mate.step = 0;
+      if (called && mate.out < 1) mate.out = still ? 1 : Math.min(1, mate.out + .09 * dt);
+      else if (Math.abs(gap) > .5) { mate.x += Math.sign(gap) * Math.min(Math.abs(gap), still ? 99 : 1.3 * dt); mate.step = 1; }
+      else if (!called && mate.out) mate.out = still ? 0 : Math.max(0, mate.out - .09 * dt);
+    });
+    posed = come && mates.every((mate) => mate.out === 1 && Math.abs(mate.spot - mate.x) <= .5);
+  }
+
+  function drawTeam(cam, t) {
+    for (const i of [2, 0, 1]) {
+      const mate = mates[i];
+      if (!mate.out) continue;
+      const img = posed ? mate.art.pose : mate.art.walk, x = Math.round(mate.x - cam) - 16;
+      const y = G + 5 - img.height - Math.round(5 * (1 - mate.out)) - (mate.step && Math.floor(t / 110) % 2 ? 1 : 0);
+      v.globalAlpha = mate.out; v.drawImage(img, x, y); v.globalAlpha = 1;
+    }
   }
 
   function dive() {
@@ -291,13 +383,38 @@
     }
     const push = [...held].reduce((sum, key) => sum + KEYS[key], 0);
     if (push) me.to = me.x + push * 6;
-    const gap = me.to - me.x;
+    const atHome = (x) => x > HOME + 4 && x < HOME + ROOM - 4;
+    let goal = me.to;
+    if (me.inside) { // In and out by the front door only
+      const leaving = push || !atHome(me.to);
+      if (!leaving) me.to = BED;
+      goal = leaving ? STEP : BED;
+      if (leaving && Math.abs(me.x - STEP) <= 1) me.inside = false;
+    } else if (me.room) goal = me.x; // Wait on the step while the front of the house comes back
+    const gap = goal - me.x;
     const speed = still ? 12 : push ? 1.7 : Math.max(2.4, Math.abs(gap) / 45); // Faster when it is a long way
     if (Math.abs(gap) > 1) { me.dir = Math.sign(gap); me.x += me.dir * Math.min(Math.abs(gap), speed * dt); me.step += dt; } else me.step = 0;
     me.x = Math.max(14, me.x);
+    const resting = !push && !me.step && Math.abs(me.to - me.x) <= 1, ease = (n, up, by) => clamp(n + (up ? by : -by) * (still ? 99 : dt), 0, 1);
+    let knock = false;
+    if (!me.inside && resting && atHome(me.x)) { // Go to the door, open it, step in
+      if (Math.abs(me.x - STEP) > 1) me.to = STEP;
+      else knock = true;
+    }
+    me.door = ease(me.door, knock || me.inside || me.room, .06);
+    me.up = ease(me.up, me.inside || me.room || (knock && me.door > .7), .12);
+    if (knock && me.door === 1 && me.up === 1) { me.inside = true; me.to = BED; }
+    me.room = ease(me.room, me.inside, .07);
+    me.sit = me.inside && resting && me.room === 1 && Math.abs(me.x - BED) <= 1 ? ease(me.sit, true, .05) : 0; // Hop into bed and get to work
+    if (me.x > 892 && me.x < 1000 && !me.step && !push) { // Outside greenEats: stop for the team photo
+      if (Math.abs(me.x - SPOT) > 1) me.to = SPOT;
+      else me.here += dt;
+    } else me.here = 0;
+    moveTeam(dt);
+    me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7;
     if (me.x > EDGE) dive();
     const closest = stops.reduce((a, b) => Math.abs(b.x - me.x) < Math.abs(a.x - me.x) ? b : a);
-    if (closest !== near && (push || Math.abs(gap) < 60)) show(closest);
+    if (closest !== near && (push || Math.abs(me.to - me.x) < 60)) show(closest);
     return true;
   }
 
@@ -309,6 +426,13 @@
     const w = view.width;
     v.fillStyle = "#a9bac0"; v.fillRect(0, 0, w, H); v.fillStyle = "#b7c6ca"; v.fillRect(0, 22, w, 40);
     v.drawImage(hills, -Math.round(cam / 2), 0); v.drawImage(world, -cam, 0);
+    if (me.door && me.room < 1) { // The open door, hinged on the left
+      const x = HOME + 5 - cam, leaf = Math.max(4, Math.round(24 * (1 - me.door)));
+      v.fillStyle = "#d9c3a0"; v.fillRect(x, 78, 24, 38); v.fillStyle = "#ffe6b0"; v.fillRect(x, 78, 24, 3); v.fillStyle = "#b58a5e"; v.fillRect(x, 110, 24, 6);
+      v.fillStyle = "#a03e33"; v.fillRect(x, 78, leaf, 38); v.fillStyle = "#7f2e25"; v.fillRect(x + leaf - 1, 78, 1, 38);
+      if (leaf > 9) { v.fillStyle = "#ffdf9a"; v.fillRect(x + 3, 81, leaf - 6, 12); v.fillStyle = "#f0c75e"; v.fillRect(x + leaf - 4, 96, 2, 2); }
+    }
+    if (me.room) { v.globalAlpha = me.room; v.drawImage(room, HOME - cam, 62); v.globalAlpha = 1; }
 
     // Pavement and wet road, with the street reflected in it
     v.fillStyle = "#8d979a"; v.fillRect(0, G, w, 6); v.fillStyle = "#a3acae"; v.fillRect(0, G, w, 1);
@@ -329,12 +453,16 @@
 
     v.save();
     if (me.dive) { v.beginPath(); v.rect(0, 0, w, G + 16); v.clip(); }
+    drawTeam(cam, t);
     drawMe(cam, t);
     v.restore();
 
     v.fillStyle = "rgba(232,240,242,.5)";
     for (const d of drops) {
       if (!still) { d[1] += d[2] * dt; d[0] -= .5 * dt; if (d[1] > H) { d[1] = -6; d[0] = Math.random() * (w + 40); } }
+      const x = d[0] + cam - HOME;
+      if (me.room > .5 && x > 0 && x < ROOM && d[1] > 58 && d[1] < G) continue; // It is dry indoors
+      if (me.here && x > 900 - HOME && x < 984 - HOME && d[1] > 80 && d[1] < G + 6) continue; // And under the awning
       v.fillRect(Math.round(d[0]), Math.round(d[1]), 1, 4);
     }
     requestAnimationFrame(frame);
@@ -342,7 +470,7 @@
 
   view.addEventListener("click", (e) => {
     const x = cam + e.offsetX / scale, y = e.offsetY / scale;
-    const onMe = Math.abs(x - me.x) < 14 && y > G - 27 && y < G + 8;
+    const onMe = Math.abs(x - me.x) < 14 && y > G - 27 + me.y && y < G + 8;
     if (onMe) dive(); // Into the nearest puddle, and the game
     else me.to = x;
   });
