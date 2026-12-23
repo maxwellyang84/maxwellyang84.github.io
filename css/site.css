@@ -40,7 +40,8 @@ footer a { padding: 8px 0; }
 /* ---------- The old profile page behind the Spotify link ---------- */
 
 dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 28px 16px; overflow-y: auto; color: #14181a; background: #151212 center / cover; image-rendering: pixelated; }
-.page { max-width: 900px; margin: 0 auto; background: #fff; border: 4px solid #14181a; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px 24px; padding: 0 20px 24px; }
+#space[open] { display: grid; }
+.page { width: 100%; max-width: 900px; margin: auto; /* Centred both ways, and still scrolls from its top on short screens */ background: #fff; border: 4px solid #14181a; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px 24px; padding: 0 20px 24px; }
 .bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -20px; padding: 8px 12px 8px 20px; background: #2f5f9c; color: #fff; }
 .bar h2 { margin: 0; }
 .page a { color: #003f9e; display: inline-block; padding: 10px 0; }
