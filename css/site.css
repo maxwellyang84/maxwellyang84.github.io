@@ -12,6 +12,12 @@ h1, h2, h3 { font-weight: 400; }
 header { background: var(--sky); color: #1f2a30; padding: 20px var(--edge) 6px; }
 h1 { font-size: clamp(40px, 5vw, 60px); line-height: 1; }
 header p { margin-top: 6px; }
+header a { color: inherit; white-space: nowrap; }
+header a:hover { color: #000; }
+.night header { color: #eef2ee; }
+.night header a:hover { color: var(--lit); }
+header a:focus-visible { outline-color: #1f2a30; }
+.night header a:focus-visible { outline-color: var(--lit); }
 
 .street { position: relative; height: 54vh; min-height: 300px; overflow: hidden; background: var(--sky); margin-top: -1px; }
 .street canvas { display: block; position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -36,6 +42,16 @@ section a { display: inline-block; padding: 8px 0; }
 
 footer { display: flex; flex-wrap: wrap; gap: 4px 28px; padding: 0 var(--edge) 32px; }
 footer a { padding: 8px 0; }
+
+/* ---------- The quick version (quick.html) ---------- */
+
+.quick { max-width: 1000px; padding: 12px var(--edge) 20px; }
+.quick h2 { color: #8fd3b0; margin: 26px 0 0; }
+.quick dl > div { display: grid; grid-template-columns: 12em minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 24px; padding: 12px 0 14px; border-bottom: 2px solid #3d484f; }
+.quick dl > div:last-child { border: 0; }
+.quick dt { grid-column: 2; font-size: 28px; line-height: 1.15; }
+.quick dd { grid-column: 2; }
+.quick dd.when { grid-area: 1 / 1 / span 2; color: #b4c2c6; padding-top: 4px; }
 
 /* ---------- The old profile page behind the Spotify link ---------- */
 
@@ -122,5 +138,8 @@ h4 { font-weight: 400; font-size: 26px; line-height: 1.1; }
   section .logo { padding: 8px; }
   section { grid-template-columns: 84px minmax(0, 1fr); gap: 16px; }
   section img { width: 84px; }
+  .quick dl > div { display: block; }
+  .quick dd.when { padding: 0; }
+  .quick dt { font-size: 25px; }
 }
 @media (prefers-reduced-motion: reduce) { .online, .playing .bars i, .marquee { animation: none; } }
