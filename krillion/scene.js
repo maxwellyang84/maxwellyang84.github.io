@@ -406,7 +406,7 @@ window.MAXILLION_SCENE = (() => {
     }
 
     // Maxwell.
-    const swimming = state.mode !== "start";
+    const swimming = state.mode !== "start", onPage = state.mode === "end";
     let dx = cam.x;
     let dy = cam.y + (swimming ? Math.sin(t * 1.3) * cam.bob : Math.round(Math.sin(t * 1.3) * 1.5)) + cam.kick + cam.speed * 9;
     cam.feet = dy + 29;
@@ -417,14 +417,14 @@ window.MAXILLION_SCENE = (() => {
       [dx, dy] = party.stand(age, base, Math.round(mid), peak).map((v, i) => Math.round(base[i] + (v - base[i]) * blend));
     }
     if (!party) flash.style.opacity = 0;
-    if (swimming) glow(dx + 11, dy + 14, 36, "120,220,255", 0.3);
+    if (swimming && !onPage) glow(dx + 11, dy + 14, 36, "120,220,255", 0.3);
     const kick = party?.stand ? party.kicks?.(age) && Math.floor(t * 7) % 2 : swimming && Math.floor(t * (Math.abs(cam.lean) > 1.5 ? 6 : 2.5)) % 2;
     if (since < 1.6 && !calm.matches) burst(since, dx + 12, dy + 16);
     const body = ART.diver[t % 4.3 < 0.16 ? 2 : (state.turn ? Math.floor(t * 12) % 2 : kick) ? 1 : 0];
     if (!swimming || party) put(body, dx, dy);
     party?.beside?.(t, age, Math.round(mid), peak, dx, dy);
 
-    if (swimming && !party?.stand && !calm.matches && Math.random() < (0.09 + cam.speed * 0.8) * cam.dt * 30) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
+    if (swimming && !onPage && !party?.stand && !calm.matches && Math.random() < (0.09 + cam.speed * 0.8) * cam.dt * 30) bubbles.push({ x: dx + 4 + Math.random() * 16, y: dy + 4, r: 1 + Math.random() * 1.6, w: Math.random() * 6 });
     g.lineWidth = 1; g.strokeStyle = "rgba(190,236,255,.85)";
     bubbles = bubbles.filter((b) => b.y > Math.max(-5, surf + 4));
     for (const b of bubbles) { b.y -= (0.7 + b.r * 0.2) * cam.dt * 30 + cam.rush * step(); g.beginPath(); g.arc(Math.round(b.x + Math.sin(t * 3 + b.w) * 2) + 0.5, Math.round(b.y) + 0.5, b.r, 0, 7); g.stroke(); }
@@ -434,6 +434,7 @@ window.MAXILLION_SCENE = (() => {
     g.drawImage(sea, 0, 1, W, 1, 0, 0, W, 1); g.drawImage(sea, 0, H, W, 1, 0, H + 1, W, 1);
 
     drawMarks(exact);
+    if (onPage) return drawStage(t, body);
     if (!swimming || party) return;
     // He goes on the sharp canvas, where he can glide, tilt and flip without jumping from pixel to pixel.
     m.save(); m.imageSmoothingEnabled = false;
@@ -442,6 +443,17 @@ window.MAXILLION_SCENE = (() => {
     m.drawImage(body, -12 * S, -15 * S, body.width * S, body.height * S);
     m.restore();
     if (state.fall !== null) state.follow?.((dx + 12) * S, (dy + 29) * S);
+  }
+  // On the results he floats in the page itself, so he scrolls with the words.
+  function drawStage(t, body) {
+    const c = state.stage, k = Math.min(3, S) * dpr, w = Math.round(36 * k), h = Math.round(44 * k);
+    if (!c?.isConnected) return;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = w / dpr + "px"; c.style.height = h / dpr + "px"; }
+    const s = c.getContext("2d");
+    s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); s.imageSmoothingEnabled = false;
+    s.translate(18 * k, (22 + Math.sin(t * 1.3) * 3) * k);
+    s.rotate(calm.matches ? 0 : Math.sin(t * 1.1) * 0.1);
+    s.drawImage(body, -12 * k, -15 * k, body.width * k, body.height * k);
   }
   // The landing: a ring, and a splash of the tier's colour that gets bigger with the points.
   function burst(since, x, y) {
@@ -459,7 +471,7 @@ window.MAXILLION_SCENE = (() => {
   function drawMarks(surf) {
     m.setTransform(dpr, 0, 0, dpr, 0, 0);
     m.clearRect(0, 0, vw, vh);
-    if (state.mode === "start") return;
+    if (state.mode === "start" || state.mode === "end") return;
     // 0 m sits level with the diver when the dive begins.
     const eye = (cam.diver + 14 + cam.kick) * S;
     const y0 = eye + (surf - cam.surface) * S;
@@ -552,6 +564,7 @@ window.MAXILLION_SCENE = (() => {
 
   return {
     mode(name) { state.mode = name; },
+    stage(canvas) { state.stage = canvas; },
     // A dive: begin() sets out the tier lines, fall() is called every frame, land() ends it.
     begin(points, tiers, follow) { state.follow = follow; state.landed = null; state.fall = cam.sunk; state.gates = { from: points, at: performance.now() / 1000, list: tiers }; },
     // `turn` goes from 0, upright, to 1, head first. `follow` is told where his feet are, in step with the drawing.

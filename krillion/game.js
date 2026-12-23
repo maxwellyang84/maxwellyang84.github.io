@@ -165,7 +165,9 @@
 
   /* ---------- Screens ---------- */
 
-  const tag = $("tag");
+  const tag = $("tag"), links = document.querySelector("nav");
+  // On the scrolling pages the bottom links sit at the end of the page instead of on top of it.
+  const page = () => tag.querySelector(".sheet").append(links);
   let ticking = 0;
 
   function show(name, html) {
@@ -174,6 +176,7 @@
     document.body.dataset.screen = name;
     SCENE.mode(name === "board" ? "start" : name);
     SCENE.room({ top: Infinity, left: 0 });
+    document.body.append(links);
     tag.innerHTML = html;
     drawPips();
   }
@@ -401,7 +404,8 @@
   }
 
   function boardScreen() {
-    show("board", `<div class="title"><h1>Maximillion</h1></div><section class="sheet"><h2>Leaderboard</h2><div id="board"></div><button id="back" class="big">Back</button></section>`);
+    show("board", `<section class="sheet" tabindex="0" aria-label="Leaderboard"><div class="top"><p class="logo">Maximillion</p></div><h3>Leaderboard</h3><div id="board"></div><button id="back" class="big">Back</button></section>`);
+    page();
     $("back").onclick = startScreen;
     fillBoard();
   }
@@ -515,9 +519,12 @@
     const points = score();
     show("end", `
       <section class="sheet" tabindex="0" aria-label="Results">
-      <p class="count">${first ? "Just for fun, you reached" : `${esc(dive.name)}, you reached`}</p>
-      <h2 class="final">${metres(points)}</h2>
-      <p>${points} of ${MAX_POINTS} points</p>
+      <div class="top"><p class="logo">Maximillion</p><span>dive complete</span></div>
+      <div class="hero"><div>
+        <p class="count">${first ? "Just for fun, you reached" : `${esc(dive.name)}, you reached`}</p>
+        <h2 class="final">${metres(points)}</h2>
+        <p>${points} of ${MAX_POINTS} points</p>
+      </div><canvas id="stage" aria-hidden="true"></canvas></div>
       <div id="save">${first ? `<p class="note">Your first dive still counts. <button type="button" class="link" id="real">See that result</button></p>` : ""}</div>
       <h3>Leaderboard</h3>
       <div id="board"></div>
@@ -534,6 +541,8 @@
           <div class="answers"></div>
         </details></li>`).join("")}</ol>
       <button id="share" class="big">Copy result</button><div id="again"></div></section>`);
+    page();
+    SCENE.stage($("stage"));
     if (first) {
       offerReplay();
       $("real").onclick = () => { [dive, first] = [first, null]; sinkTo(score()); endScreen(); };
