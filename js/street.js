@@ -304,8 +304,82 @@
 
   // The workshop, where Hedwig works
   r("#8a6a48", 602, 62, 112, 54); r("#4f4437", 604, 64, 108, 44); r("#5b4f41", 604, 69, 108, 14); r("#6d5a45", 604, 64, 108, 3); r("#3a332c", 604, 108, 108, 8);
-  r("#cfc7b4", 606, 113, 104, 1); // The line it follows
 
+  // The track it drives on, drawn from a video of the real one: a white table in the project lab, with a loop of black tape.
+  // It is a small 3D scene. X runs along the table, Y goes up and Z goes away from the viewer; everything shrinks with Z.
+  const DEEP = 110, EYE = 62.5, shrink = (z) => DEEP / (DEEP + z);
+  const onto = (x, y, z) => { const s = shrink(z); return [(54 + x * s) * FINE, ((EYE - y) * s - 14.5) * FINE]; };
+  let pen, gliding = false; // Things that move get smooth edges, so they glide instead of jumping from pixel to pixel
+  function paint(color, pts) { // Fills a flat shape; row by row when it stands still, so its edges stay crisp
+    if (gliding) {
+      pen.fillStyle = pen.strokeStyle = color; pen.lineWidth = .5; pen.lineJoin = "round"; pen.beginPath();
+      for (const q of pts) pen.lineTo(q[0], q[1]);
+      pen.closePath(); pen.fill(); pen.stroke(); return;
+    }
+    const ys = pts.map((q) => q[1]), top = Math.round(Math.min(...ys)), end = Math.max(top + 1, Math.round(Math.max(...ys)));
+    pen.fillStyle = color;
+    for (let y = top; y < end; y++) {
+      const m = y + .5; let a = Infinity, b = -Infinity;
+      pts.forEach((q, i) => { const w = pts[(i + 1) % pts.length]; if ((q[1] <= m) !== (w[1] <= m)) { const x = q[0] + (w[0] - q[0]) * (m - q[1]) / (w[1] - q[1]); a = Math.min(a, x); b = Math.max(b, x); } });
+      if (b < a) { a = Math.min(...pts.map((q) => q[0])); b = Math.max(...pts.map((q) => q[0])); }
+      const l = Math.round(a); pen.fillRect(l, y, Math.max(1, Math.round(b) - l), 1);
+    }
+  }
+  // The loop, as points an even step apart. It starts beside the glove, comes forward, goes left, then to the back and around.
+  const LOOP = (() => {
+    const P = [[14, 22], [7, 9], [-8, 4], [-26, 4], [-44, 9], [-54, 23], [-53, 38], [-48, 52], [-34, 60], [-14, 59], [6, 63], [23, 62], [33, 54], [31, 43], [21, 33]], all = [];
+    P.forEach((b, i) => {
+      const a = P[(i + P.length - 1) % P.length], c = P[(i + 1) % P.length], d = P[(i + 2) % P.length];
+      for (let k = 0; k < 60; k++) { const t = k / 60; all.push([0, 1].map((n) => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t * t * t))); }
+    });
+    const out = []; let left = 0;
+    all.forEach((q, i) => { const w = all[(i + 1) % all.length], n = Math.hypot(w[0] - q[0], w[1] - q[1]); for (; left < n; left += .5) out.push([q[0] + (w[0] - q[0]) * left / n, q[1] + (w[1] - q[1]) * left / n]); left -= n; });
+    return out;
+  })();
+  const LAP = LOOP.length / 2;
+  const road = (d) => { const f = ((d * 2) % LOOP.length + LOOP.length) % LOOP.length, i = Math.floor(f), a = LOOP[i], b = LOOP[(i + 1) % LOOP.length]; return [a[0] + (b[0] - a[0]) * (f - i), a[1] + (b[1] - a[1]) * (f - i)]; };
+  const facing = (d) => { const a = road(d - 9), b = road(d + 9); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  // The stones: colour, place on the glove, roughly where on the loop, which side of it, and how tall the post is
+  const GLOVE = [34, 4, 17], MAST = 5, REACH = 14;
+  const STONES = [["#b35cff", 4, 6, -53, 51, -1, 9], ["#4a8dff", 7, 6, -8, 4, -1, 9], ["#ff4b4b", 10, 6, 8, 61, -1, 13], ["#ff9a3d", 13, 6, 25, 60, 1, 10], ["#3fdc82", 1, 9, -28, 6, -1, 12], ["#ffe14a", 8, 10, -24, 60, 1, 13]].map(([c, x, y, px, pz, side, tall]) => {
+    let d = 0, best = Infinity; LOOP.forEach((q, i) => { const n = Math.hypot(q[0] - px, q[1] - pz); if (n < best) { best = n; d = i / 2; } });
+    const [rx, rz] = road(d), a = facing(d), s = shrink(GLOVE[2]);
+    return { c, tall, d, x: rx - Math.sin(a) * REACH * side, z: rz + Math.cos(a) * REACH * side, mark: side, spot: [x, y], to: [GLOVE[0] + (x - 7.5) * 2 / 3 / s, GLOVE[1] + (20 - y) * 2 / 3 / s - 2, GLOVE[2]] };
+  });
+  const [track, kg] = make(108 * FINE, 52 * FINE);
+  g = kg; g.scale(FINE, FINE); g.translate(-1610, -64);
+  {
+    const T = 1 / FINE;
+    r("#cfc3bb", 1610, 64, 108, 24); for (let x = 1622; x < 1718; x += 16) r("#c4b7ae", x, 64, T, 24); r("#b9aca3", 1610, 64, 108, 1);
+    // Plywood cabinets with slots for handles, bins, and a big spool of wire
+    r("#c2a17a", 1611, 74, 20, 14); r("#ae8d67", 1630, 74, 1, 14); r("#d2b48e", 1611, 74, 20, T * 2); for (const x of [1613, 1623]) r("#7d6246", x, 77, 5, T * 2);
+    r("#4a72a8", 1613, 71, 8, 3); r("#5f87bb", 1613, 71, 8, T * 2); r("#b5524a", 1623, 72, 5, 2); r("#c96a60", 1623, 72, 5, T);
+    r("#b5946d", 1634, 75, 17, 13); r("#7f6549", 1635, 76, 15, 12); r("#b5946d", 1635, 81, 15, T * 2); for (const y of [77, 82]) for (let i = 0; i < 3; i++) { r("#e4e4df", 1635 + T + i * 5, y, 4, 4); r("#c9cac5", 1635 + T + i * 5, y + 3, 4, 1); }
+    r("#6d7377", 1638, 68, 9, T * 2); r("#8b9296", 1639 + T, 69 - T, 6 + T, 6); for (let y = 69; y < 74; y += 2) r("#7a8185", 1639 + T, y, 6 + T, T * 2); r("#6d7377", 1638, 74 + T, 9, T * 2);
+    // The chalkboard
+    r("#8b6d4c", 1668, 66, 36, 16); r("#30383a", 1669, 67, 34, 14); for (const [x, y, w] of [[1671, 69, 8], [1671, 71, 5], [1671, 73, 7], [1695, 69, 5], [1696, 71, 4]]) r("#7f8b8c", x, y, w, T); for (let i = 0; i < 12; i++) r("#7f8b8c", 1683 + i * T * 2, Math.round((74 - 3 * Math.sin(i / 2)) * FINE) / FINE, T * 2, T);
+    // The table, with its plywood edge
+    r("#c9a87c", 1610, 112, 108, 3); r("#e0c49b", 1610, 113, 108, T * 2); r("#6b5641", 1610, 115, 108, 1);
+    g.setTransform(1, 0, 0, 1, 0, 0); pen = g;
+    const sheet = (color, ...corners) => paint(color, corners.map((q) => onto(...q))), WIDE = 100;
+    [["#d3d7d5", 88], ["#dfe2e0", 78], ["#e6e9e7", 58], ["#ebeeec", 34], ["#eff1ef", 14]].forEach(([color, z]) => sheet(color, [-WIDE, 0, z], [WIDE, 0, z], [WIDE, 0, -2], [-WIDE, 0, -2]));
+    // The ramp along the back, and the raised part at the end with a round hollow for the glove
+    sheet("#f4f6f4", [-22, 0, 87], [28, 4.5, 87], [28, 4.5, 77], [-22, 0, 77]); sheet("#f4f6f4", [28, 4.5, 87], [WIDE, 4.5, 87], [WIDE, 4.5, 77], [28, 4.5, 77]);
+    sheet("#bfc5c3", [-22, 0, 77], [28, 4.5, 77], [WIDE, 4.5, 77], [WIDE, 0, 77]);
+    sheet("#fafbfa", [26, 4, 27], [WIDE, 4, 27], [WIDE, 4, 6], [26, 4, 6]); sheet("#c3c8c7", [26, 4, 6], [WIDE, 4, 6], [WIDE, 0, 6], [26, 0, 6]); sheet("#aeb5b3", [26, 4, 27], [26, 4, 6], [26, 0, 6], [26, 0, 27]);
+    for (let a = 0; a < 6.28; a += .01) { const [x, y] = onto(GLOVE[0] + 7.6 * Math.cos(a), 4, GLOVE[2] + 7.6 * Math.sin(a)); g.fillStyle = "#c6cbca"; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    // Black tape: the loop, a fork across the middle, a mark beside each post, and two bars by the glove
+    const tape = (x, z) => { const s = shrink(z), w = Math.max(2, Math.round(1.1 * s * FINE)), h = Math.max(1, Math.round(.9 * s * s * FINE)), [a, b] = onto(x, 0, z); g.fillStyle = "#1d2022"; g.fillRect(Math.round(a - w / 2), Math.round(b - h / 2), w, h); };
+    for (let d = 0; d < LAP; d += .25) tape(...road(d));
+    for (let i = 0; i <= 200; i++) { const t = i / 200, u = 1 - t; tape(u * u * u * 0 + 3 * u * u * t * -34 + 3 * u * t * t * -16 + t * t * t * -4, u * u * u * 6 + 3 * u * u * t * 5 + 3 * u * t * t * 50 + t * t * t * 61); }
+    for (const q of STONES) { const [x, z] = road(q.d), n = Math.hypot(q.x - x, q.z - z); for (let i = 0; i < 6; i += .25) tape(x + (q.x - x) * i / n, z + (q.z - z) * i / n); }
+    for (const z of [17, 20.5]) for (let x = 17; x < 21; x += .25) tape(x, z);
+    // Little superhero plushies, left on the table as they were that day
+    for (const [x, z, a, b] of [[-5, 34, "#3f6fae", "#c04a42"], [1, 31, "#6fa35f", "#5b3f55"]]) {
+      const [px, py] = onto(x, 0, z).map(Math.round), q = (color, dx, dy, w, h) => { g.fillStyle = color; g.fillRect(px + dx, py + dy, w, h); };
+      q("#c3c9c7", 0, 0, 13, 1); q(a, 0, -6, 12, 5); q(a, 1, -7, 10, 7); q(b, 8, -7, 3, 7); q(b, 11, -6, 1, 5);
+    }
+  }
   // Inside the Nest: a TV with the game on, and the counter of Blue Chip Cafe. It has the finer pixels too.
   const HOCKEY = now().getMonth() > 8 || now().getMonth() < 4; // The Canucks through the winter, the Whitecaps in summer
   const cookie = (kind, R, bites = 0) => { // Kinds: chocolate with a slab of white chocolate, candy, and chocolate chip
@@ -645,6 +719,8 @@
     view.style.width = across * scale + "px"; view.style.height = box.style.height = H * scale + "px";
   }
   addEventListener("resize", fit);
+  let measured = box.clientWidth;
+  if (window.ResizeObserver) new ResizeObserver(() => { if (box.clientWidth !== measured) { measured = box.clientWidth; fit(); } }).observe(box); // A scrollbar coming or going changes the width too
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
   const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0, hop: 0, rise: 0, cafe: false, nest: 0, ajar: 0, order: 0, cookie: -1, reach: 0, goal: 0 };
@@ -659,7 +735,7 @@
     const w = across, follow = clamp(me.x - w / 2, 0, W - w), trip = Math.abs(me.to - me.x) > 1 ? Math.sign(me.to - me.x) : 0;
     const end = atHome(me.to) ? BED : me.to, [from, to] = end > PIER - 32 ? [PIER - 32, EDGE + 18] : closestTo(end).view, spare = Math.min(6, (w - to + from) / 2);
     let rest = end - w / 2; // Where the camera will settle. Out on the pier, that is where he can see the end of it
-    if (spare >= 0) rest = clamp(rest, to + spare - w, from - spare);
+    rest = spare >= 0 ? clamp(rest, to + spare - w, from - spare) : clamp(rest, from, to - w); // Too narrow for all of it: as much as fits
     rest = clamp(clamp(rest, end + 16 - w, end - 16), 0, W - w); // But never lose the sprite
     const pull = still ? 1 : Math.min(1, .1 * dt);
     if (me.dive) look = follow + slide;
@@ -889,10 +965,7 @@
 
   /* ---------- Hedwig ---------- */
 
-  // It drives to each Infinity Stone, picks it up with the arm on its mast, and brings it back to the glove
-  const GLOVE = { x: 1696, y: 90 }, DOCK = 1679, TOP = 85, REACH = 14;
-  const STONES = [["#b35cff", 4, 6, 3], ["#4a8dff", 7, 6, 0], ["#ff4b4b", 10, 6, 5], ["#ff9a3d", 13, 6, 1], ["#3fdc82", 1, 9, 4], ["#ffe14a", 8, 10, 2]]
-    .map(([c, x, y, place]) => ({ c, from: [1613 + place * 10, 91 + (place % 2) * 6], to: [GLOVE.x + x, GLOVE.y + y] }));
+  // It follows the tape to each Infinity Stone, swings its arm over to pick it up, and carries on around to the glove
   const GOLD = { y: "#ffe08a", G: "#e0a93a", g: "#a8741f", d: "#6b4a16" };
   const [glove, gg] = make(17, 21);
   [
@@ -900,8 +973,13 @@
     "yG.GddGddGddGddg.", "yGyGGGGGGGGGGGGg.", "GddGGGGGGGGGGGGg.", "GddGGGGGdddGGGGg.", ".GGGGGGGdddGGGg..", "..gGGGGGdddGGGg..", "...gGGGGGGGGGg...",
     "....ggggggggg....", "....yGGGGGGGg....", "....yGgGGGgGg....", "....yGGGGGGGg....", "...yGGgGGGgGGg...", "...yGGGGGGGGGg...", "...ggggggggggg...",
   ].forEach((row, y) => [...row].forEach((ch, x) => { if (GOLD[ch]) { gg.fillStyle = GOLD[ch]; gg.fillRect(x, y, 1, 1); } }));
-  // n stones are in the glove. Each trip is six steps: drive out, lower, lift, drive back, lower, lift
-  const arm = { n: still ? 6 : 0, step: 0, t: 0, snap: 0, at: [DOCK, 0, TOP], was: [DOCK, 0, TOP] }; // at: where it stands, how far the arm reaches, how high the claw is
+  // n stones are in the glove. Each trip is six steps: drive out, reach, lift, drive on around, reach, lift.
+  // d is how far along the loop it is; pose is where the arm points (from straight ahead), how far it reaches and how high the claw is
+  const REST_ARM = [0, 11, 17], arm = { n: still ? 6 : 0, step: 0, t: 0, snap: 0, d: 0, from: 0, pose: REST_ARM, was: REST_ARM };
+  function reach(d, x, z, h) {
+    const [rx, rz] = road(d), a = facing(d), dx = x - rx - Math.cos(a) * MAST, dz = z - rz - Math.sin(a) * MAST, turn = Math.atan2(dz, dx) - a;
+    return [Math.atan2(Math.sin(turn), Math.cos(turn)), Math.hypot(dx, dz), h];
+  }
   function moveArm(dt) {
     if (still || Math.abs(me.x - 1726) > 125) return;
     if (arm.n === 6 && arm.step === 0) { // All six are in: a moment of glory, a snap, and they are back where they started
@@ -909,48 +987,133 @@
       if (arm.snap > 210) { arm.n = 0; arm.snap = 0; }
       return;
     }
-    const stone = STONES[arm.step === 5 ? arm.n - 1 : arm.n], out = stone.from[0] + REACH, over = stone.to[0] - DOCK;
-    const goal = [[out, -REACH, TOP], [out, -REACH, stone.from[1]], [out, -REACH, TOP], [DOCK, over, TOP], [DOCK, over, stone.to[1]], [DOCK, over, TOP]][arm.step];
-    const time = arm.step % 3 ? 24 : 34 + Math.abs(goal[0] - arm.was[0]) * 1.1;
+    const step = arm.step, stone = STONES[step === 5 ? arm.n - 1 : arm.n], stop = step < 3 ? stone.d - MAST : LAP;
+    const pose = step % 3 === 0 ? REST_ARM : step < 3 ? reach(stop, stone.x, stone.z, step === 1 ? stone.tall : 17) : reach(stop, stone.to[0], stone.to[2], step === 4 ? stone.to[1] : 17);
+    const time = step % 3 === 0 ? 44 + (stop - arm.from) / 1.35 : [0, 56, 24, 0, 52, 22][step];
     arm.t = Math.min(1, arm.t + dt / time);
-    const k = arm.t * arm.t * (3 - 2 * arm.t);
-    arm.at = goal.map((g, i) => arm.was[i] + (g - arm.was[i]) * k);
-    if (arm.t < 1) return;
-    if (arm.step === 4) arm.n++;
-    arm.step = (arm.step + 1) % 6; arm.t = 0; arm.was = goal;
+    const t = arm.t, soft = (n) => { const k = clamp(n, 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
+    let turn = soft(t), rise = soft(t);
+    if (step % 3 === 0) { // Pulls away, cruises and slows down, folding the arm as it leaves
+      const e = Math.min(.5, 44 / time), go = t < e ? t * t / (2 * e) : t > 1 - e ? 1 - e - (1 - t) * (1 - t) / (2 * e) : t - e / 2;
+      arm.d = arm.from + (stop - arm.from) * go / (1 - e); turn = rise = soft(t * time / 64);
+    } else if (step % 3 === 1) { turn = soft(t / .75); rise = soft((t - .5) / .5); }
+    arm.pose = pose.map((n, i) => arm.was[i] + (n - arm.was[i]) * (i < 2 ? turn : rise));
+    if (t < 1) return;
+    if (step === 4) arm.n++;
+    if (step === 5) arm.d -= LAP;
+    arm.step = (step + 1) % 6; arm.t = 0; arm.was = pose; arm.from = arm.d;
+  }
+  const [stage, stagePen] = make(108 * FINE, 52 * FINE);
+  // Its name, drawn after the lettering cut into the real one
+  const [plate, pg] = make(116, 62);
+  pg.scale(.25, .25); pg.fillStyle = pg.strokeStyle = "#4a3019"; pg.lineCap = "round";
+  for (const d of [
+    "M15 24H69L61 38V198L72 213H18L27 198V38ZM75 17H124L117 31V206L130 223H77L84 206L83 31Z",
+    "M148 68L176 92L173 113L143 130V148L155 158L177 145V155L148 178L121 156V92ZM143 90V114L154 107V98Z",
+    "M220 3H255L253 15V156L262 166L238 174L230 161L210 173L191 156V95L217 73L230 81V15ZM213 95V146L230 151V104Z",
+    "M260 76L273 65L285 73V147L297 157V76L309 65L320 73V147L331 155V76L344 65L356 75V151L331 180L313 161L295 180L262 151Z",
+    "M366 81L379 69L391 78V168L400 178L367 186ZM379 33L392 47L379 61L366 47Z",
+    "M426 59L440 66L456 57L453 71V200L410 238L403 223L430 196V160L414 169L398 153V84ZM420 82V143L430 147V87Z",
+  ]) { // Filled in, then trimmed all round, so the strokes are light
+    const letter = new Path2D(d);
+    pg.globalCompositeOperation = "source-over"; pg.fill(letter, "evenodd");
+    pg.globalCompositeOperation = "destination-out"; pg.lineWidth = d.startsWith("M15 24") ? 15 : 8; pg.stroke(letter); // The H starts out heavier
+  }
+  pg.globalCompositeOperation = "source-over"; pg.lineWidth = 7;
+  pg.stroke(new Path2D("M10 98Q2 124 32 120Q70 114 128 88"));
+  const tone = (c, k) => `rgb(${c.map((n) => Math.min(255, Math.round(n * k)))})`;
+  const WOOD = [190, 148, 102], BLACK = [44, 50, 54], BLUE = [58, 108, 214], RED = [216, 54, 48], CLEAR = [214, 226, 229];
+  const px = (c, x, y, w, h) => { pen.fillStyle = c; if (gliding) pen.fillRect(x, y, w, h); else pen.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+  // Something with its own place and direction: (x, z) on the table, turned by a
+  const frameOf = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return { c, s, at: (u, w, h) => [x + u * c - w * s, h, z + u * s + w * c] }; };
+  function solid(f, [u0, u1], [w0, w1], [h0, h1], color, lid = true) { // A box; only the sides facing the viewer are drawn
+    for (const [a, b, nu, nw] of [[[u0, w0], [u1, w0], 0, -1], [[u1, w0], [u1, w1], 1, 0], [[u1, w1], [u0, w1], 0, 1], [[u0, w1], [u0, w0], -1, 0]]) {
+      const nx = nu * f.c - nw * f.s, nz = nu * f.s + nw * f.c, p = f.at(...a, h0);
+      if (nx * -p[0] + nz * (-DEEP - p[2]) <= 0) continue;
+      paint(tone(color, .84 - .1 * nz - .1 * nx), [f.at(...a, h1), f.at(...b, h1), f.at(...b, h0), p].map((q) => onto(...q)));
+    }
+    if (lid) paint(tone(color, 1.12), [[u0, w0], [u1, w0], [u1, w1], [u0, w1]].map((q) => onto(...f.at(...q, h1))));
+  }
+  const faces = (f, w) => { const p = f.at(0, w * 6, 0), n = [-w * f.s, w * f.c]; return n[0] * -p[0] + n[1] * (-DEEP - p[2]) > 0; };
+  function crystal(c, x, y, s) { // Standing at (x, y)
+    const w = Math.round(7 * s), h = Math.round(12 * s), l = gliding ? x - w / 2 : Math.round(x - w / 2), t = (gliding ? y : Math.round(y)) - h, tip = Math.max(1, Math.round(2.4 * s));
+    const side = Math.max(1, Math.round(w / 3)), peak = w - 2 * side; // A point, a bright face on the left and a dark one on the right
+    px(c, l, t + tip, w, h - tip); px(c, l + side, t, peak, tip); px("rgba(255,255,255,.5)", l, t + tip, side, h - tip); px("rgba(0,0,0,.22)", l + w - side, t + tip, side, h - tip);
+  }
+  function drawPost(q, full) { // A white tube with a band of black tape, seen a little from above
+    const s = shrink(q.z), [x, base] = onto(q.x, 0, q.z), w = Math.max(6, Math.round(5 * s * FINE)), l = Math.round(x - w / 2), low = Math.round(base), top = Math.round(onto(q.x, q.tall, q.z)[1]), bow = Math.max(1, Math.round(w / 7)), band = top + Math.round((low - top) * .32);
+    px("rgba(50,60,62,.16)", l + 2, low - bow, w + 3, bow * 2);
+    const tube = (c, dx, n) => { for (let i = 0; i < n; i++) { const u = (dx + i + .5) / w * 2 - 1, dip = Math.round(bow * Math.sqrt(Math.max(0, 1 - u * u))); px(c, l + dx + i, top, 1, low - top + dip); px("#1d2022", l + dx + i, band + dip, 1, 3.6 * s); } };
+    tube("#fbfcfb", 0, w); tube("#d5dad8", Math.round(w * .66), w - Math.round(w * .66)); tube("#b7bfbc", w - 1, 1); tube("#cfd4d2", 0, 1);
+    px("#c9a87c", l + 1, top - bow, w - 2, bow * 2 + 1); px("#c9a87c", l, top - bow + 1, w, Math.max(1, bow * 2 - 1)); px("#a98960", l + 2, top - bow + 1, w - 4, Math.max(1, bow * 2 - 1));
+    if (full) crystal(q.c, x, top + 1, s);
+  }
+  function drawBeam(f, turn, held) { // The arm on its carriage: a black plank with a white label, a red clamp and a clear claw
+    const [ahead, len, h] = arm.pose, [mx, , mz] = f.at(MAST, 0, 0), b = frameOf(mx, mz, turn + ahead), y = h + 6, tip = b.at(len, 0, 0), s = shrink(tip[2]);
+    const beam = () => {
+      solid(b, [-3, len + 1], [-1, 1], [y, y + 2.2], BLACK);
+      for (const w of [-1, 1]) { const n = [-w * b.s, w * b.c]; if (n[0] * -mx + n[1] * (-DEEP - mz) > 0) paint("#eef1f0", [[len - 6, y + 1.6], [len - 3, y + 1.6], [len - 3, y + .7], [len - 6, y + .7]].map(([u, v]) => onto(...b.at(u, w, v)))); }
+    };
+    const claw = () => {
+      const [x, a] = onto(tip[0], y, tip[2]), low = onto(tip[0], h + 1.2, tip[2])[1];
+      for (const n of [-1, 1]) px("#bfe0ea", x + n * 5 * s - 1, a, 2 * s, low - a);
+      if (held) crystal(STONES[arm.n].c, x, onto(tip[0], h, tip[2])[1], s);
+    };
+    if (tip[2] > mz) claw();
+    beam(); solid(b, [-3.4, 3], [-2.6, 2.6], [y - 1.2, y], RED); solid(b, [-3.4, 3], [-2.6, 2.6], [y, y + 2.4], BLACK); solid(b, [-3.4, 3], [-2.6, 2.6], [y + 2.4, y + 3], CLEAR);
+    if (tip[2] <= mz) claw();
+  }
+  function drawRobot(f, turn, beam) { // Shaped like the real one: a wide, tall back, stepping down to a low front
+    const W = 7, on = (u, w, h) => onto(...f.at(u, w, h)), rear = f.c * f.at(-9, 0, 0)[0] + f.s * (DEEP + f.at(-9, 0, 0)[2]) > 0;
+    paint("rgba(50,60,62,.2)", [[-9.5, -8], [10, -8], [10, 8], [-9.5, 8]].map((q) => on(...q, 0)));
+    for (const w of [-1, 1]) if (!faces(f, w)) paint("#565f63", [[2, 0], [6, 0], [6, 3], [2, 3]].map(([u, h]) => on(u, w * 6.4, h)));
+    const back = () => {
+      solid(f, [-9, -4], [-W, W], [1.4, 11.5], WOOD);
+      for (const w of [-1, 1]) solid(f, [-9.4, -7.4], [w * 7.5, w * 3.6].sort((a, b) => a - b), [11.5, 12.1], RED); // The red tabs on its corners
+      if (!rear) return;
+      for (let i = 0; i < 6; i++) paint("#4d3823", [[-6 + i * 2.2, 3.2], [-4.9 + i * 2.2, 3.2], [-4.9 + i * 2.2, 2.5], [-6 + i * 2.2, 2.5]].map(([w, h]) => on(-9, w, h)));
+      let a = on(-9, -6.3, 11), b = on(-9, 6.3, 11); if (a[0] > b[0]) [a, b] = [b, a]; // Its name, cut into the back
+      if (b[0] - a[0] < 5) return;
+      const tall = on(-9, 0, 3.9)[1] - on(-9, 0, 11)[1];
+      pen.save(); pen.imageSmoothingEnabled = true; pen.imageSmoothingQuality = "high";
+      pen.transform((b[0] - a[0]) / plate.width, (b[1] - a[1]) / plate.width, 0, tall / plate.height, a[0], a[1]); pen.drawImage(plate, 0, 0); pen.restore();
+    };
+    const middle = () => solid(f, [-4, 0], [-W, W], [1.4, 7.6], WOOD);
+    const front = () => { // The low part, where the blue motor turns the mast: a screw between two copper rods
+      solid(f, [0, 9], [-W, W], [1.4, 4.4], WOOD);
+      const line = (c, w, n) => { const [x, a] = on(MAST, w, 27), b = on(MAST, w, 6)[1]; px(c, x - n / 2, a, n, b - a); };
+      solid(f, [2.8, 8], [-3, 3], [4.4, 5], BLACK); solid(f, [3.2, 7], [-2.2, 2.2], [5, 9], BLUE);
+      const behind = Math.sin(turn + arm.pose[0]) > 0, s = shrink(f.at(MAST, 0, 0)[2]); if (beam && behind) beam();
+      line("#b0673c", -2.8, 2 * s); line("#b0673c", 2.8, 2 * s); line("#9aa5aa", 0, 2.4 * s);
+      solid(f, [MAST - 1.2, MAST + 1.2], [-3.8, 3.8], [27, 27.8], CLEAR); if (beam && !behind) beam();
+    };
+    (f.s > 0 ? [front, middle, back] : [back, middle, front]).forEach((part) => part()); // Whatever is further away goes first
+    for (const w of [-1, 1]) if (faces(f, w)) { // The wheel on this side
+      const disc = (c, n) => paint(c, Array.from({ length: 20 }, (_, i) => on(5 + n * Math.cos(i * Math.PI / 10), w * (W + .4), 2.7 + n * Math.sin(i * Math.PI / 10))));
+      disc("#3a4246", 2.7); disc("#dfe3e1", 1.9); disc("#7d888b", .6);
+    }
   }
   function drawHedwig(cam) {
     if (1600 - cam > across || 1740 - cam < 0) return;
-    const X = -cam, glory = arm.n === 6 && arm.step === 0 && !still ? arm.snap : 0, held = arm.step > 1 && arm.step < 5;
-    const gem = (c, x, y, n) => { dot(c, x, y, n, n); dot("#ffffff", x, y, 1, 1); };
-    STONES.forEach((s, i) => { // Each stone waits on its own stand
-      dot("#8a94a0", s.from[0] + 1 + X, s.from[1] + 3, 1, 108 - s.from[1]); dot("#b4bdc6", s.from[0] + X, s.from[1] + 3, 3, 1); dot("#6d767f", s.from[0] - 1 + X, 110, 5, 1);
-      if (i > arm.n || (i === arm.n && !held)) gem(s.c, s.from[0] + X, s.from[1], 3);
-    });
-    if (glory) { // Light from the glove, brightest just before the snap
-      v.globalAlpha = .5 * Math.min(1, glory / 60);
-      v.fillStyle = "rgba(255,225,140,.3)"; for (const r of [11, 14, 17, 20]) for (let y = -r; y <= Math.min(r, 14); y++) { const w = Math.round(Math.sqrt(r * r - y * y)); v.fillRect(GLOVE.x + X + 8 - w, GLOVE.y + 9 + y, w * 2 + 1, 1); }
-      v.globalAlpha = 1;
-    }
-    v.drawImage(glove, GLOVE.x + X, GLOVE.y);
-    STONES.forEach((s, i) => { if (i < arm.n) gem(s.c, s.to[0] + X, s.to[1], i === 5 ? 3 : 2); });
-    // The mast: a screw between two copper rods, with a plate on top
-    const third = (n) => Math.round(n * 3) / 3, m = third(arm.at[0]) + X, hy = third(arm.at[2]);
-    dot("#b0673c", m - 3, 80, 1, 23); dot("#b0673c", m + 3, 80, 1, 23); for (let y = 80; y < 103; y++) dot(y % 2 ? "#aab4b8" : "#7f8a8f", m, y, 1, 1); dot("#dfe5e8", m - 4, 79, 9, 1);
-    // The arm and its clear claw, on the carriage
-    const a = hy - 4, end = m + third(arm.at[1]) + 1, left = Math.min(m, end), span = Math.abs(end - m) + 1;
-    dot("#d8e6ea", left, a, span, 1); dot("#d24a3f", left, a + 1, span, 1);
-    dot("#2a3237", m - 4, a - 1, 9, 4); dot("#c9d6d8", m - 3, a - 1, 7, 1); dot("#e0b04c", m + 1, a + 1, 2, 1);
-    dot("#2a3237", end - 1, a, 3, 2); dot("#d8f0f6", end - 2, a + 2, 1, 4); dot("#d8f0f6", end + 2, a + 2, 1, 4);
-    if (held) gem(STONES[arm.n].c, end - 1, hy, 3);
-    // The wooden body, with its name burned into the side
-    dot("#5fae5f", m - 7, 102, 2, 1); dot("#4a8dff", m + 5, 102, 2, 1);
-    dot("#a77f55", m - 11, 103, 23, 8); dot("#c3986a", m - 11, 103, 23, 1); dot("#d24a3f", m - 12, 102, 4, 1); dot("#d24a3f", m + 9, 102, 4, 1);
-    v.save(); v.translate(m - 8, 105); v.scale(SMALL, SMALL); say("HEDWIG", 0, 0, "#5c3f24"); v.restore();
-    for (let i = 0; i < 6; i++) dot("#4d3823", m - 10 + i * 4, 109.3, 2, SMALL);
-    const turn = Math.floor(arm.at[0] / 2) % 2; // Wheels
-    for (const w of [m - 8, m + 4]) { dot("#1b1f22", w, 110, 5, 4); dot("#7d888b", w + 1 + turn * 2, 111 + turn, 1, 1); }
-    if (glory > 170) { v.globalAlpha = Math.max(0, 1 - Math.abs(glory - 195) / 25) * .75; dot("#fff6dc", 1610 + X, 69, 108, 47); v.globalAlpha = 1; } // Snap
+    const glory = arm.n === 6 && arm.step === 0 && !still ? arm.snap : 0, held = arm.step > 1 && arm.step < 5;
+    pen = stagePen; stagePen.imageSmoothingEnabled = false; stagePen.drawImage(track, 0, 0);
+    const [x, z] = road(arm.d), turn = facing(arm.d), f = frameOf(x, z, turn), mz = f.at(MAST, 0, 0)[2], over = mz + Math.sin(turn + arm.pose[0]) * arm.pose[1], beam = () => drawBeam(f, turn, held);
+    const apart = arm.step % 3 !== 0 && over < z; // Reaching towards the viewer, the arm passes in front of what it reaches for
+    const things = STONES.map((q, i) => [q.z, () => drawPost(q, i > arm.n || (i === arm.n && !held))]);
+    things.push([z, () => { gliding = true; drawRobot(f, turn, apart ? null : beam); gliding = false; }], [GLOVE[2], () => {
+      const [gx, gy] = onto(...GLOVE).map(Math.round);
+      if (glory) { // Light from the glove, brightest just before the snap
+        stagePen.globalAlpha = .5 * Math.min(1, glory / 60);
+        for (const n of [22, 28, 34, 40]) for (let j = -n; j <= Math.min(n, 22); j++) { const w = Math.round(Math.sqrt(n * n - j * j)); px("rgba(255,215,110,.35)", gx - w, gy - 24 + j, w * 2 + 1, 1); }
+        stagePen.globalAlpha = 1;
+      }
+      px("rgba(50,60,62,.16)", gx - 12, gy - 1, 27, 3); stagePen.drawImage(glove, gx - 17, gy - 42, 34, 42);
+      STONES.forEach((q, i) => { if (i < arm.n) { const n = i === 5 ? 6 : 4; px(q.c, gx - 17 + q.spot[0] * 2, gy - 42 + q.spot[1] * 2, n, n); px("#ffffff", gx - 17 + q.spot[0] * 2, gy - 42 + q.spot[1] * 2, 2, 2); } });
+    }]);
+    if (apart) things.push([Math.min(over, GLOVE[2]) - 1, () => { gliding = true; beam(); gliding = false; }]);
+    things.sort((a, b) => b[0] - a[0]).forEach((q) => q[1]());
+    if (glory > 170) { stagePen.globalAlpha = Math.max(0, 1 - Math.abs(glory - 195) / 25) * .75; px("#fff6dc", 0, 0, 324, 156); stagePen.globalAlpha = 1; } // Snap
+    v.drawImage(stage, 1610 - cam, 64, 108, 52);
   }
   function dive() {
     if (me.dive) return;
@@ -1032,7 +1195,7 @@
   function inHall(draw, there = me.hall) {
     if (!there) return;
     if (there === 1) return draw();
-    v = sg; v.clearRect(0, 0, across, H); draw(); v = page;
+    v = stagePen; v.clearRect(0, 0, across, H); draw(); v = page;
     v.globalAlpha = there; v.drawImage(sheet, 0, 0, across, H); v.globalAlpha = 1;
   }
 
