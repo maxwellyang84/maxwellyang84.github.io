@@ -231,7 +231,7 @@
   leafy(986, 54);
 
   // The Nest: a tall glass hall under a folded timber roof, and a dark block standing on round columns
-  const NEST = 1002, NESTDOORS = [[1008, 15], [1098, 12]]; // Where it starts, and its two doors
+  const NEST = 1002, ENTRY = [1009, 24, 85], INTO = 1021; // Where it starts, its front door, and where he stands to go in
   r("#ffd98f", 1048, 40, 64, 24); r("#ffdf9a", 1048, 64, 64, 22); r("#ffe9b8", 1048, 86, 64, 30); r("#edbb6d", 1048, 112, 64, 4);
   for (let i = 0; i < 4; i++) r("#f3dfae", 1056 + i * 16, 40, 1, 72); for (const y of [55, 75, 98]) r("#f3dfae", 1048, y, 64, 1); // Thin bars
   for (const y of [62, 83]) { r("#6f96a8", 1048, y, 64, 1); r("#4f7385", 1048, y + 1, 64, 2); } // Floors
@@ -246,9 +246,9 @@
   r("#51434a", NEST, 46, 46, 34); r("#6a5a62", NEST, 46, 46, 1); r("#f1ede4", NEST, 80, 46, 2);
   for (let i = 0; i < 9; i++) for (const y of [50, 62]) { const on = rnd() > .45; if (i < 7) { r(on ? "#ffe2a0" : "#8fb3bf", 1006 + i * 6, y, 2, 9); } }
   write("NEST", 1030, 74, "#fffffe");
-  r("#ffe9b8", 1008, 82, 40, 34); r("#edbb6d", 1008, 112, 40, 4); for (const x of [1033, 1040]) r("#f3dfae", x, 82, 1, 30); r("#f3dfae", 1028, 98, 20, 1); person(1036, 106, "#5a6f9c");
-  for (const x of [1003, 1023, 1044]) { r("#c4c1b8", x, 82, 4, 34); r("#dedbd3", x, 82, 1, 34); r("#a19e95", x + 3, 82, 1, 34); }
-  for (const [x, w] of NESTDOORS) { r("#3a4247", x - 1, 87, w + 2, 29); r("#ffe2a3", x, 88, w, 28); r("#dba765", x, 112, w, 4); r("#3a4247", x + Math.floor(w / 2), 88, 1, 28); }
+  r("#ffe9b8", 1008, 82, 40, 34); r("#edbb6d", 1008, 112, 40, 4); r("#f3dfae", 1040, 82, 1, 30);
+  for (const x of [1003, 1034, 1044]) { r("#c4c1b8", x, 82, 4, 34); r("#dedbd3", x, 82, 1, 34); r("#a19e95", x + 3, 82, 1, 34); }
+  for (const [x, w, y] of [ENTRY, [1098, 12, 88]]) { r("#3a4247", x - 1, y - 1, w + 2, G - y + 1); r("#ffe2a3", x, y, w, G - y); r("#dba765", x, 112, w, 4); r("#3a4247", x + w / 2 - (w > 12), y, w > 12 ? 2 : 1, G - y); }
   for (let i = -23; i <= 23; i++) { const n = Math.round(7 * Math.sqrt(1 - (i / 24) ** 2)); r("#547f53", 1072 + i, G - n, 1, n); r("#6b9a62", 1072 + i, G - n, 1, 1); } // The grassy mound
   // The square between them, with a bench around a glass skylight
   for (let i = 0; i < 10; i++) { r("#9dbcc6", 1131 - i, 100 + i, i + 1, 1); r("#d3e4e9", 1132, 100 + i, i + 1, 1); } r("#5d6b70", 1131, 100, 1, 10);
@@ -723,12 +723,12 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (box.clientWidth !== measured) { measured = box.clientWidth; fit(); } }).observe(box); // A scrollbar coming or going changes the width too
 
   const [REST, KICK, BLINK] = MAXILLION_SPRITES.diver;
-  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0, hop: 0, rise: 0, cafe: false, nest: 0, ajar: 0, order: 0, cookie: -1, reach: 0, goal: 0 };
+  const me = { x: 200, to: 200, y: 0, dir: 1, step: 0, dive: 0, sit: 0, room: 0, door: 0, up: 0, inside: false, here: 0, hall: 0, gate: 0, hop: 0, rise: 0, cafe: false, nest: 0, ajar: 0, enter: 0, enterStep: 0, order: 0, cookie: -1, reach: 0, goal: 0 };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The camera follows the sprite, then slides over to fit the whole section in once it stops.
   // On the way somewhere it never backs up or overshoots, even when the sprite does to use the front door.
-  const atHome = (x) => x > HOME + 4 && x < HOME + ROOM - 4;
+  const atHome = (x) => x > HOME + 4 && x < HOME + ROOM - 4, atNest = (x) => x > 1006 && x < 1100;
   const closestTo = (x) => stops.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
   let cam = 0, look = 0, slide = 0;
   function aim(dt) {
@@ -768,7 +768,7 @@
       v.drawImage(REST, 0, 0, 24, 20, -12, 0, 24, 20);
       v.drawImage(TEAM.me.pose, -16, 15);
     } else {
-      const walking = me.step > 0, foot = Math.floor(me.step / 5) % 2, holds = me.cookie >= 0 || me.reach > 0, blink = Math.floor(t / 150) % 26 === 0, img = holds ? EMPTY[+blink] : blink ? BLINK : REST;
+      const pace = me.step || me.enterStep, walking = pace > 0, foot = Math.floor(pace / 5) % 2, holds = me.cookie >= 0 || me.reach > 0, blink = Math.floor(t / 150) % 26 === 0, img = holds ? EMPTY[+blink] : blink ? BLINK : REST;
       v.drawImage(img, 0, 0, 24, 26, -12, walking && foot ? -1 : 0, 24, 26);
       v.drawImage(img, 0, 26, 11, 3, -12, 26 - (walking && foot ? 2 : 0), 11, 3);
       v.drawImage(img, 11, 26, 13, 3, -1, 26 - (walking && !foot ? 2 : 0), 13, 3);
@@ -1144,6 +1144,14 @@
       goal = leaving ? STEP : BED;
       if (leaving && Math.abs(me.x - STEP) <= 1) me.inside = false;
     } else if (me.room) goal = me.x; // Wait on the step while the front of the house comes back
+    let entering = false;
+    if (me.cafe) { // The Nest works the same way
+      const leaving = push || !atNest(me.to);
+      if (!leaving) me.to = BAR;
+      goal = me.nest < 1 ? me.x : leaving ? INTO : BAR; // Stay in the doorway until the inside has come into view
+      if (leaving && Math.abs(me.x - INTO) <= 1) me.cafe = false;
+    } else if (me.nest) goal = me.x;
+    else if (atNest(me.to) && !push && finger === null) { me.to = BAR; goal = INTO; entering = true; }
     const gap = goal - me.x;
     const speed = still ? 12 : lead ? clamp(Math.abs(ahead) / across * 6.4, 1.2, 3.2) : push ? 1.7 : Math.max(2.4, Math.abs(gap) / 45); // Faster when it is a long way
     if (Math.abs(gap) > 1) { me.dir = Math.sign(gap); me.x += me.dir * Math.min(Math.abs(gap), speed * dt); me.step += dt; } else me.step = 0;
@@ -1165,12 +1173,14 @@
       if (Math.abs(me.x - SPOT) > 1) me.to = SPOT;
       else me.here += dt;
     } else me.here = 0;
-    const lunch = me.to > 1016 && me.to < 1100; // Headed into the Nest, not just past it
-    me.cafe = me.x > 1015 && me.x < 1101 && (me.cafe || lunch);
-    me.nest = ease(me.nest, me.cafe, .06); me.ajar = ease(me.ajar, me.cafe || (lunch && Math.abs(me.x - 1058) < 80), .1);
-    if (me.cafe && lunch && !me.step && !push) { // At Blue Chip: step up to the counter for a cookie
-      if (Math.abs(me.x - BAR) > 1) me.to = BAR;
-      else {
+    const arrived = entering && Math.abs(me.x - INTO) <= 1; // The doors slide open as he comes up to them, and he steps in
+    me.ajar = ease(me.ajar, me.cafe || me.nest || (entering && Math.abs(me.x - INTO) < 34), .07);
+    me.enter = ease(me.enter, me.nest ? !me.cafe || me.nest < 1 || (goal === INTO && Math.abs(me.x - INTO) < 12) : me.cafe || (arrived && me.ajar === 1), .06);
+    if (me.enter && me.enter < 1 && !me.step && !still) me.enterStep += dt; else me.enterStep = 0;
+    if (arrived && me.enter === 1) me.cafe = true;
+    me.nest = ease(me.nest, me.cafe, .06);
+    if (me.cafe && !me.step && !push && me.to === BAR) { // At Blue Chip: step up to the counter for a cookie
+      if (Math.abs(me.x - BAR) <= 1) {
         me.dir = 1;
         if (!me.order) { me.served = me.cookie >= 0; me.treat = !me.served; } // One at a time
         me.order += dt;
@@ -1184,7 +1194,7 @@
     moveTeam(dt); moveBot(dt); moveArm(dt);
     if (me.step || me.hop) hint.className = "done";
     if (me.hop) { me.hop = Math.max(0, me.hop + me.rise * dt); me.rise -= .16 * dt; }
-    me.y = -5 * me.up - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7 - me.hop;
+    me.y = -5 * me.up - 5 * me.enter - 9 * me.sit - Math.sin(Math.PI * me.sit) * 7 - me.hop;
     if (me.x > EDGE) dive();
     const closest = closestTo(me.to); // Where he is headed, not what he passes on the way
     if (closest !== near && performance.now() - tap.at > TWICE && (push || Math.abs(me.to - me.x) < 60)) show(closest);
@@ -1195,7 +1205,7 @@
   function inHall(draw, there = me.hall) {
     if (!there) return;
     if (there === 1) return draw();
-    v = stagePen; v.clearRect(0, 0, across, H); draw(); v = page;
+    v = sg; v.clearRect(0, 0, across, H); draw(); v = page;
     v.globalAlpha = there; v.drawImage(sheet, 0, 0, across, H); v.globalAlpha = 1;
   }
 
@@ -1235,11 +1245,10 @@
       dot("#fff6df", x - cam, 77, n, 39); dot("#8f8875", x - cam, 113, n, 3);
       for (const at of [x, x + n - leaf]) { dot("#d9c391", at - cam, 77, leaf, 39); dot("#1a1f22", (at === x ? x + leaf - 1 : at) - cam, 77, 1, 39); }
     }
-    if (me.ajar && me.nest < 1) for (const [x, n] of NESTDOORS) { // Only the door he is using
-      if (Math.abs(me.x - x - n / 2) > 40) continue;
-      const leaf = Math.round((n / 2 - 1) * (1 - me.ajar * .8));
-      dot("#fff6df", x - cam, 89, n, 27);
-      for (const at of [x, x + n - leaf]) { dot("#d9c391", at - cam, 89, leaf, 27); dot("#3a4247", (at === x ? x + leaf - 1 : at) - cam, 89, 1, 27); }
+    if (me.ajar && me.nest < 1) { // The front door of the Nest, open
+      const [x, n, y] = ENTRY, leaf = Math.round((n / 2) * (1 - me.ajar * .84));
+      dot("#fff1cf", x - cam, y, n, G - y); dot("#ffe2a3", x - cam, y, n, 2); dot("#cfc6b2", x - cam, G - 5, n, 5); dot("#b9ae97", x - cam, G - 5, n, 1);
+      for (const at of [x, x + n - leaf]) { dot("#ffe2a3", at - cam, y, leaf, G - y); dot("#dba765", at - cam, 112, leaf, 4); dot(shade("#3a4247"), (at === x ? x + leaf - 1 : at) - cam, y, 1, G - y); }
     }
     inHall(() => drawCafe(cam, t), me.nest);
     inHall(() => { v.drawImage(hall, HALL - cam, 35); drawScreen(cam, t); drawHedwig(cam); });
